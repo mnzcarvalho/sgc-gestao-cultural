@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Documentos', 'projetos', ~{::main})}">
+<body>
+<main>
+    <div class="barra">
+        <div>
+            <h1>Documentos</h1>
+            <p class="subtitulo" style="margin:0">
+                Projeto <a th:href="@{/projetos/{id}(id=${painel.projeto.id})}" th:text="${painel.projeto.nome}">Projeto</a>
+                <span th:unless="${painel.gestor}"> · você vê apenas os seus documentos</span>
+            </p>
+        </div>
+        <a class="botao sec" th:href="@{/projetos/{id}(id=${painel.projeto.id})}">Voltar ao projeto</a>
+    </div>
+
+    <form class="cartao linha" method="post" enctype="multipart/form-data"
+          th:action="@{/projetos/{id}/documentos(id=${painel.projeto.id})}">
+        <div class="campo" th:if="${painel.gestor}"><label for="donoId">Pessoa</label>
+            <select id="donoId" name="donoId">
+                <option th:each="u : ${painel.pessoas}" th:value="${u.id}" th:text="${u.nome}">Pessoa</option>
+            </select></div>
+        <div class="campo"><label for="tipo">Tipo (ex.: RG, currículo)</label>
+            <input id="tipo" type="text" name="tipo" maxlength="80" required></div>
+        <div class="campo"><label for="validade">Validade (opcional)</label>
+            <input id="validade" type="date" name="validade"></div>
+        <div class="campo"><label for="arquivo">Arquivo (até 10 MB)</label>
+            <input id="arquivo" type="file" name="arquivo" required></div>
+        <button class="botao" type="submit">Enviar</button>
+    </form>
+
+    <p class="vazio" th:if="${#lists.isEmpty(painel.itens)}">Nenhum documento enviado ainda.</p>
+    <table class="tabela" th:unless="${#lists.isEmpty(painel.itens)}">
+        <tr><th>Tipo</th><th>Pessoa</th><th>Arquivo</th><th>Validade</th><th>Enviado em</th><th></th></tr>
+        <tr th:each="i : ${painel.itens}">
+            <td th:text="${i.documento.tipo}">Tipo</td>
+            <td th:text="${i.documento.dono.nome}">Pessoa</td>
+            <td><a th:href="@{/documentos/{id}/arquivo(id=${i.documento.id})}" th:text="${i.documento.nomeOriginal}">arquivo.pdf</a></td>
+            <td>
+                <span th:if="${i.documento.validade != null}" th:text="${#temporals.format(i.documento.validade, 'dd/MM/yyyy')}"></span>
+                <span class="selo" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Em dia</span>
+            </td>
+            <td class="suave" th:text="${#temporals.format(i.documento.enviadoEm, 'dd/MM/yyyy HH:mm')}">data</td>
+            <td>
+                <div class="acoes">
+                    <a class="botao sec pequeno" th:href="@{/documentos/{id}/editar(id=${i.documento.id})}">Editar</a>
+                    <form method="post" th:action="@{/documentos/{id}/excluir(id=${i.documento.id})}"
+                          onsubmit="return confirm('Excluir este documento?')">
+                        <button class="botao perigo pequeno" type="submit">Excluir</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

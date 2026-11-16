@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Editar documento', 'projetos', ~{::main})}">
+<body>
+<main>
+    <h1>Editar documento</h1>
+    <p class="subtitulo">
+        <span th:text="${documento.nomeOriginal}">arquivo.pdf</span> · de <span th:text="${documento.dono.nome}">Pessoa</span>.
+        Para trocar o arquivo, exclua este documento e envie outro.
+    </p>
+    <form class="cartao" method="post" th:action="@{/documentos/{id}(id=${documento.id})}">
+        <div class="campo"><label for="tipo">Tipo</label>
+            <input id="tipo" type="text" name="tipo" maxlength="80" required th:value="${documento.tipo}"></div>
+        <div class="campo"><label for="validade">Validade</label>
+            <input id="validade" type="date" name="validade" th:value="${documento.validade}"></div>
+        <div class="acoes">
+            <button class="botao" type="submit">Salvar</button>
+            <a class="botao sec" th:href="@{/projetos/{id}/documentos(id=${documento.projeto.id})}">Cancelar</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

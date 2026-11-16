@@ -47,6 +47,15 @@ public class Projeto {
         this.prazoFinal = prazoFinal;
     }
 
+    /** Criador e gerente administram o projeto (documentos de todos, por exemplo). */
+    public boolean ehGestor(Long usuarioId) {
+        return temPapel(usuarioId, Papel.CRIADOR) || temPapel(usuarioId, Papel.GERENTE);
+    }
+
+    public boolean participa(Long usuarioId) {
+        return participacoes.stream().anyMatch(p -> p.getUsuario().getId().equals(usuarioId));
+    }
+
     public boolean temPapel(Long usuarioId, Papel papel) {
         return participacoes.stream()
                 .anyMatch(p -> p.getUsuario().getId().equals(usuarioId) && p.getPapel() == papel);
