@@ -45,6 +45,11 @@ public class ProjetoService {
         return projeto.temPapel(usuario(emailLogado).getId(), Papel.CRIADOR);
     }
 
+    @Transactional(readOnly = true)
+    public boolean ehGestor(Projeto projeto, String emailLogado) {
+        return projeto.ehGestor(usuario(emailLogado).getId());
+    }
+
     /** Só o CRIADOR edita as informações do projeto. */
     public Projeto editar(Long projetoId, ProjetoForm form, String emailLogado) {
         Projeto projeto = buscar(projetoId, emailLogado);

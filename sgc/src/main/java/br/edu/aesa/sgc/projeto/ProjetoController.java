@@ -51,6 +51,7 @@ public class ProjetoController {
         Projeto projeto = service.buscar(id, auth.getName());
         model.addAttribute("projeto", projeto);
         model.addAttribute("podeEditar", service.podeEditar(projeto, auth.getName()));
+        model.addAttribute("gestor", service.ehGestor(projeto, auth.getName()));
         return "projeto";
     }
 
