@@ -8,6 +8,14 @@
 
     <div class="numeros">
         <div class="cartao"><div class="n" th:text="${#lists.size(projetos)}">0</div><div class="suave">projetos</div></div>
+        <div class="cartao"><div class="n" th:text="${#lists.size(alertas)}">0</div><div class="suave">alertas</div></div>
+    </div>
+
+    <h2>Alertas</h2>
+    <p class="vazio" th:if="${#lists.isEmpty(alertas)}">Nenhum prazo ou documento precisando de atenção. 🎉</p>
+    <div th:each="a : ${alertas}" class="alerta" th:classappend="${a.situacao.name() == 'VENCIDO'} ? 'vencido'">
+        <span class="selo" th:classappend="${a.situacao.css}" th:text="${a.tipo}">Tipo</span>
+        <a th:href="@{${a.link}}" th:text="${a.texto}">Texto do alerta</a>
     </div>
 
     <h2>Meus projetos</h2>

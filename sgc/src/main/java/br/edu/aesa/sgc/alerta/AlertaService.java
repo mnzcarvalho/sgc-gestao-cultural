@@ -1,0 +1,115 @@
+package br.edu.aesa.sgc.alerta;
+
+import br.edu.aesa.sgc.comum.SituacaoPrazo;
+import br.edu.aesa.sgc.documento.Documento;
+import br.edu.aesa.sgc.documento.DocumentoRepository;
+import br.edu.aesa.sgc.edital.Edital;
+import br.edu.aesa.sgc.edital.EditalRepository;
+import br.edu.aesa.sgc.projeto.Papel;
+import br.edu.aesa.sgc.projeto.Participacao;
+import br.edu.aesa.sgc.projeto.Projeto;
+import br.edu.aesa.sgc.projeto.ParticipacaoRepository;
+import br.edu.aesa.sgc.projeto.ProjetoRepository;
+import br.edu.aesa.sgc.usuario.UsuarioRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+
+/**
+ * Monta os alertas da Home: documentos vencidos ou a vencer, editais com prazo chegando e projetos com prazo final próximo.
+ * Só entra o que a pessoa pode ver: gestores veem os documentos de todos; colaboradores, só os próprios.
+ */
+@Service
+@Transactional(readOnly = true)
+public class AlertaService {
+
+    public record Alerta(String tipo, String texto, String link, SituacaoPrazo situacao, LocalDate data) { }
+
+    private static final int MAX_ALERTAS = 50;
+
+    private final UsuarioRepository usuarios;
+    private final ParticipacaoRepository participacoes;
+    private final ProjetoRepository projetos;
+    private final DocumentoRepository documentos;
+    private final EditalRepository editais;
+    private final Clock relogio;
+
+    public AlertaService(UsuarioRepository usuarios, ParticipacaoRepository participacoes, ProjetoRepository projetos,
+                         DocumentoRepository documentos, EditalRepository editais, Clock relogio) {
+        this.usuarios = usuarios;
+        this.participacoes = participacoes;
+        this.projetos = projetos;
+        this.documentos = documentos;
+        this.editais = editais;
+        this.relogio = relogio;
+    }
+
+    public List<Alerta> alertasDe(String emailLogado) {
+        Long usuarioId = usuarios.findByEmail(emailLogado).orElseThrow().getId();
+        LocalDate hoje = LocalDate.now(relogio);
+        LocalDate limite = hoje.plusDays(SituacaoPrazo.DIAS_DE_AVISO);
+
+        List<Participacao> minhas = participacoes.findDoUsuario(usuarioId);
+        Set<Long> idsProjetos = new LinkedHashSet<>();
+        Set<Long> idsGestor = new HashSet<>();
+        for (Participacao pa : minhas) {
+            idsProjetos.add(pa.getProjeto().getId());
+            if (pa.getPapel() == Papel.CRIADOR || pa.getPapel() == Papel.GERENTE) {
+                idsGestor.add(pa.getProjeto().getId());
+            }
+        }
+        if (idsProjetos.isEmpty()) {
+            return List.of();
+        }
+
+        List<Alerta> alertas = new ArrayList<>();
+
+        for (Documento d : documentos.vencendoAte(idsProjetos, limite)) {
+            boolean veEste = idsGestor.contains(d.getProjeto().getId()) || d.getDono().getId().equals(usuarioId);
+            if (veEste) {
+                alertas.add(new Alerta("Documento",
+                        d.getTipo() + " de " + d.getDono().getNome() + " (" + d.getProjeto().getNome() + ") " + quando(d.getValidade(), hoje),
+                        "/projetos/" + d.getProjeto().getId() + "/documentos",
+                        SituacaoPrazo.de(d.getValidade(), hoje), d.getValidade()));
+            }
+        }
+
+        for (Edital e : editais.comPrazoEntre(idsProjetos, hoje, limite)) {
+            alertas.add(new Alerta("Edital",
+                    "Inscrições do edital " + e.getNome() + " (" + e.getProjeto().getNome() + ") " + quandoInscricao(e.getPrazoInscricao(), hoje),
+                    "/editais/" + e.getId(), SituacaoPrazo.de(e.getPrazoInscricao(), hoje), e.getPrazoInscricao()));
+        }
+
+        for (Projeto p : projetos.findDoUsuario(usuarioId)) {
+            LocalDate prazo = p.getPrazoFinal();
+            if (prazo != null && !prazo.isAfter(limite) && !prazo.isBefore(hoje.minusDays(SituacaoPrazo.DIAS_DE_AVISO))) {
+                alertas.add(new Alerta("Projeto", "Prazo final do projeto " + p.getNome() + " " + quando(prazo, hoje),
+                        "/projetos/" + p.getId(), SituacaoPrazo.de(prazo, hoje), prazo));
+            }
+        }
+
+        alertas.sort(Comparator.comparing(Alerta::data));
+        return alertas.size() > MAX_ALERTAS ? alertas.subList(0, MAX_ALERTAS) : alertas;
+    }
+
+    static String quando(LocalDate data, LocalDate hoje) {
+        long dias = ChronoUnit.DAYS.between(hoje, data);
+        if (dias == 0) {
+            return "vence hoje";
+        }
+        return dias > 0 ? "vence em " + dias + (dias == 1 ? " dia" : " dias")
+                : "venceu há " + (-dias) + (dias == -1 ? " dia" : " dias");
+    }
+
+    private static String quandoInscricao(LocalDate data, LocalDate hoje) {
+        long dias = ChronoUnit.DAYS.between(hoje, data);
+        if (dias == 0) {
+            return "terminam hoje";
+        }
+        return "terminam em " + dias + (dias == 1 ? " dia" : " dias");
+    }
+}
