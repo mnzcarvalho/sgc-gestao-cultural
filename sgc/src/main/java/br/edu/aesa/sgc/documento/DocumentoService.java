@@ -1,6 +1,7 @@
 package br.edu.aesa.sgc.documento;
 
 import br.edu.aesa.sgc.comum.SituacaoPrazo;
+import br.edu.aesa.sgc.historico.HistoricoService;
 import br.edu.aesa.sgc.projeto.*;
 import br.edu.aesa.sgc.usuario.Usuario;
 import br.edu.aesa.sgc.usuario.UsuarioRepository;
@@ -33,14 +34,16 @@ public class DocumentoService {
     private final UsuarioRepository usuarios;
     private final ArmazenamentoDeArquivos armazenamento;
     private final Clock relogio;
+    private final HistoricoService historico;
 
     public DocumentoService(DocumentoRepository documentos, ProjetoService projetos, UsuarioRepository usuarios,
-                            ArmazenamentoDeArquivos armazenamento, Clock relogio) {
+                            ArmazenamentoDeArquivos armazenamento, Clock relogio, HistoricoService historico) {
         this.documentos = documentos;
         this.projetos = projetos;
         this.usuarios = usuarios;
         this.armazenamento = armazenamento;
         this.relogio = relogio;
+        this.historico = historico;
     }
 
     @Transactional(readOnly = true)
@@ -73,8 +76,10 @@ public class DocumentoService {
                 .orElseThrow(() -> new RegraDeNegocioException("A pessoa escolhida não participa deste projeto."));
         String tipoLimpo = tipoValido(tipo);
         String nomeArmazenado = armazenamento.guardar(arquivo);
-        return documentos.save(new Documento(projeto, dono, tipoLimpo, nomeOriginal(arquivo), nomeArmazenado,
+        Documento salvo = documentos.save(new Documento(projeto, dono, tipoLimpo, nomeOriginal(arquivo), nomeArmazenado,
                 arquivo.getContentType(), arquivo.getSize(), validade, LocalDateTime.now(relogio)));
+        historico.registrar(projeto, emailLogado, "enviou o documento \"" + tipoLimpo + "\" de " + dono.getNome(), true);
+        return salvo;
     }
 
     @Transactional(readOnly = true)
@@ -91,10 +96,14 @@ public class DocumentoService {
     public void editar(Long documentoId, String tipo, LocalDate validade, String emailLogado) {
         Documento doc = buscar(documentoId, emailLogado);
         doc.alterar(tipoValido(tipo), validade);
+        historico.registrar(doc.getProjeto(), emailLogado,
+                "alterou o documento \"" + doc.getTipo() + "\" de " + doc.getDono().getNome(), true);
     }
 
     public void excluir(Long documentoId, String emailLogado) {
         Documento doc = buscar(documentoId, emailLogado);
+        historico.registrar(doc.getProjeto(), emailLogado,
+                "excluiu o documento \"" + doc.getTipo() + "\" de " + doc.getDono().getNome(), true);
         documentos.delete(doc);
         armazenamento.apagar(doc.getNomeArmazenado());
     }

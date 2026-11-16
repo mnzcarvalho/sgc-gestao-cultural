@@ -34,6 +34,14 @@ public class Usuario {
         this.senhaHash = senhaHash;
     }
 
+    public void alterarNome(String novoNome) {
+        this.nome = novoNome;
+    }
+
+    public void alterarSenhaHash(String novoHash) {
+        this.senhaHash = novoHash;
+    }
+
     public Long getId() { return id; }
     public String getNome() { return nome; }
     public String getEmail() { return email; }

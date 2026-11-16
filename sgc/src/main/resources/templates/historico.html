@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Histórico', 'historico', ~{::main})}">
+<body>
+<main>
+    <h1>Histórico</h1>
+    <p class="subtitulo">O que aconteceu nos seus projetos (os 100 registros mais recentes).</p>
+
+    <p class="vazio" th:if="${#lists.isEmpty(eventos)}">Nada registrado ainda.</p>
+    <table class="tabela" th:unless="${#lists.isEmpty(eventos)}">
+        <tr><th>Quando</th><th>Projeto</th><th>O que aconteceu</th></tr>
+        <tr th:each="e : ${eventos}">
+            <td class="suave" th:text="${#temporals.format(e.quando, 'dd/MM/yyyy HH:mm')}">data</td>
+            <td><a th:href="@{/projetos/{id}(id=${e.projeto.id})}" th:text="${e.projeto.nome}">Projeto</a></td>
+            <td th:text="${e.descricao}">descrição</td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

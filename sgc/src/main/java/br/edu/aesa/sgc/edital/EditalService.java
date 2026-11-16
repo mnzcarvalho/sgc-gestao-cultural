@@ -2,6 +2,7 @@ package br.edu.aesa.sgc.edital;
 
 import br.edu.aesa.sgc.comum.SituacaoPrazo;
 import br.edu.aesa.sgc.documento.DocumentoRepository;
+import br.edu.aesa.sgc.historico.HistoricoService;
 import br.edu.aesa.sgc.projeto.*;
 import br.edu.aesa.sgc.usuario.UsuarioRepository;
 import org.springframework.stereotype.Service;
@@ -32,14 +33,16 @@ public class EditalService {
     private final ProjetoService projetos;
     private final UsuarioRepository usuarios;
     private final Clock relogio;
+    private final HistoricoService historico;
 
     public EditalService(EditalRepository editais, DocumentoRepository documentos, ProjetoService projetos,
-                         UsuarioRepository usuarios, Clock relogio) {
+                         UsuarioRepository usuarios, Clock relogio, HistoricoService historico) {
         this.editais = editais;
         this.documentos = documentos;
         this.projetos = projetos;
         this.usuarios = usuarios;
         this.relogio = relogio;
+        this.historico = historico;
     }
 
     @Transactional(readOnly = true)
@@ -59,8 +62,10 @@ public class EditalService {
 
     public Edital criar(Long projetoId, EditalForm form, String emailLogado) {
         Projeto projeto = gestorDe(projetoId, emailLogado);
-        return editais.save(new Edital(projeto, form.nome().trim(), vazioParaNulo(form.orgao()),
+        Edital salvo = editais.save(new Edital(projeto, form.nome().trim(), vazioParaNulo(form.orgao()),
                 form.prazoInscricao(), vazioParaNulo(form.link()), linhas(form.documentosExigidos())));
+        historico.registrar(projeto, emailLogado, "cadastrou o edital \"" + salvo.getNome() + "\"", false);
+        return salvo;
     }
 
     /** Edital visível para quem participa do projeto dele (senão 404). */
@@ -88,11 +93,13 @@ public class EditalService {
         Edital edital = editalDeGestor(editalId, emailLogado);
         edital.alterar(form.nome().trim(), vazioParaNulo(form.orgao()), form.prazoInscricao(),
                 vazioParaNulo(form.link()), linhas(form.documentosExigidos()));
+        historico.registrar(edital.getProjeto(), emailLogado, "editou o edital \"" + edital.getNome() + "\"", false);
         return edital;
     }
 
     public Long excluir(Long editalId, String emailLogado) {
         Edital edital = editalDeGestor(editalId, emailLogado);
+        historico.registrar(edital.getProjeto(), emailLogado, "excluiu o edital \"" + edital.getNome() + "\"", false);
         editais.delete(edital);
         return edital.getProjeto().getId();
     }

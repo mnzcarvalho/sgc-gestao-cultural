@@ -1,5 +1,6 @@
 package br.edu.aesa.sgc.projeto;
 
+import br.edu.aesa.sgc.historico.HistoricoService;
 import br.edu.aesa.sgc.usuario.Usuario;
 import br.edu.aesa.sgc.usuario.UsuarioRepository;
 import org.springframework.stereotype.Service;
@@ -14,10 +15,12 @@ public class ProjetoService {
 
     private final ProjetoRepository projetos;
     private final UsuarioRepository usuarios;
+    private final HistoricoService historico;
 
-    public ProjetoService(ProjetoRepository projetos, UsuarioRepository usuarios) {
+    public ProjetoService(ProjetoRepository projetos, UsuarioRepository usuarios, HistoricoService historico) {
         this.projetos = projetos;
         this.usuarios = usuarios;
+        this.historico = historico;
     }
 
     /** Quem cria o projeto vira o CRIADOR dele. */
@@ -25,7 +28,9 @@ public class ProjetoService {
         Usuario usuario = usuario(emailLogado);
         Projeto projeto = new Projeto(form.nome().trim(), textoOuNulo(form.descricao()), form.prazoFinal());
         projeto.adicionarPessoa(usuario, Papel.CRIADOR);
-        return projetos.save(projeto);
+        Projeto salvo = projetos.save(projeto);
+        historico.registrar(salvo, emailLogado, "criou o projeto", false);
+        return salvo;
     }
 
     @Transactional(readOnly = true)
@@ -57,6 +62,7 @@ public class ProjetoService {
             throw new SemPermissaoException("Só o criador do projeto pode editá-lo.");
         }
         projeto.editar(form.nome().trim(), textoOuNulo(form.descricao()), form.prazoFinal());
+        historico.registrar(projeto, emailLogado, "editou as informações do projeto", false);
         return projeto;
     }
 

@@ -2,6 +2,7 @@ package br.edu.aesa.sgc.duplicacao;
 
 import br.edu.aesa.sgc.edital.Edital;
 import br.edu.aesa.sgc.edital.EditalRepository;
+import br.edu.aesa.sgc.historico.HistoricoService;
 import br.edu.aesa.sgc.projeto.*;
 import br.edu.aesa.sgc.usuario.Usuario;
 import br.edu.aesa.sgc.usuario.UsuarioRepository;
@@ -23,13 +24,15 @@ public class DuplicacaoService {
     private final ProjetoRepository projetoRepository;
     private final EditalRepository editais;
     private final UsuarioRepository usuarios;
+    private final HistoricoService historico;
 
     public DuplicacaoService(ProjetoService projetos, ProjetoRepository projetoRepository,
-                             EditalRepository editais, UsuarioRepository usuarios) {
+                             EditalRepository editais, UsuarioRepository usuarios, HistoricoService historico) {
         this.projetos = projetos;
         this.projetoRepository = projetoRepository;
         this.editais = editais;
         this.usuarios = usuarios;
+        this.historico = historico;
     }
 
     @Transactional(readOnly = true)
@@ -69,6 +72,8 @@ public class DuplicacaoService {
             }
         }
         copia = projetoRepository.save(copia);
+        historico.registrar(copia, emailLogado, "criou este projeto a partir de \"" + original.getNome() + "\"", false);
+        historico.registrar(original, emailLogado, "duplicou o projeto como \"" + copia.getNome() + "\"", false);
 
         if (copiarEditais) {
             for (Edital e : editais.findByProjetoIdOrderByPrazoInscricaoAsc(original.getId())) {
