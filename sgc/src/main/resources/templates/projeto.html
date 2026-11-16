@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>SGC - Projeto</title>
-</head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Projeto', 'projetos', ~{::main})}">
 <body>
-    <h1 th:text="${projeto.nome}">Nome do projeto</h1>
-    <p th:text="${projeto.descricao}" th:if="${projeto.descricao != null}">Descrição</p>
-    <p th:if="${projeto.prazoFinal != null}">
-        Prazo final: <span th:text="${#temporals.format(projeto.prazoFinal, 'dd/MM/yyyy')}">01/01/2027</span>
-    </p>
+<main>
+    <div class="barra">
+        <div>
+            <h1 th:text="${projeto.nome}">Nome do projeto</h1>
+            <p class="subtitulo" style="margin:0" th:if="${projeto.prazoFinal != null}"
+               th:text="'Prazo final: ' + ${#temporals.format(projeto.prazoFinal, 'dd/MM/yyyy')}">Prazo</p>
+        </div>
+        <div class="acoes">
+            <a class="botao sec" th:if="${podeEditar}" th:href="@{/projetos/{id}/editar(id=${projeto.id})}">Editar</a>
+            <a class="botao sec" th:href="@{/projetos}">Voltar</a>
+        </div>
+    </div>
+
+    <div class="cartao" th:if="${projeto.descricao != null}">
+        <p style="margin:0" th:text="${projeto.descricao}">Descrição</p>
+    </div>
 
     <h2>Equipe</h2>
-    <ul>
-        <li th:each="pa : ${projeto.participacoes}" th:text="${pa.usuario.nome} + ' - ' + ${pa.papel}">Pessoa - PAPEL</li>
-    </ul>
-
-    <p th:if="${podeEditar}"><a th:href="@{/projetos/{id}/editar(id=${projeto.id})}">Editar projeto</a></p>
-    <p><a th:href="@{/}">Voltar</a></p>
+    <table class="tabela">
+        <tr><th>Pessoa</th><th>Papel</th></tr>
+        <tr th:each="pa : ${projeto.participacoes}">
+            <td th:text="${pa.usuario.nome}">Pessoa</td>
+            <td><span class="selo" th:classappend="${#strings.toLowerCase(pa.papel)}" th:text="${pa.papel}">PAPEL</span></td>
+        </tr>
+    </table>
+</main>
 </body>
 </html>

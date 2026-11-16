@@ -1,26 +1,25 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>SGC - Projeto</title>
-</head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Projeto', 'projetos', ~{::main})}">
 <body>
+<main>
     <h1 th:text="${titulo}">Projeto</h1>
-    <form th:action="@{${acao}}" th:object="${projetoForm}" method="post">
-        <p>
-            <label>Nome <input type="text" th:field="*{nome}"></label>
-            <span th:errors="*{nome}"></span>
-        </p>
-        <p>
-            <label>Descrição <textarea th:field="*{descricao}" rows="4" cols="40"></textarea></label>
-            <span th:errors="*{descricao}"></span>
-        </p>
-        <p>
-            <label>Prazo final <input type="date" th:field="*{prazoFinal}"></label>
-            <span th:errors="*{prazoFinal}"></span>
-        </p>
-        <button type="submit">Salvar</button>
+    <p class="subtitulo">Preencha as informações do projeto.</p>
+    <form class="cartao" th:action="@{${acao}}" th:object="${projetoForm}" method="post">
+        <div class="campo"><label for="nome">Nome</label>
+            <input id="nome" type="text" th:field="*{nome}">
+            <span class="erro" th:errors="*{nome}"></span></div>
+        <div class="campo"><label for="descricao">Descrição</label>
+            <textarea id="descricao" th:field="*{descricao}" rows="4"></textarea>
+            <span class="erro" th:errors="*{descricao}"></span></div>
+        <div class="campo"><label for="prazoFinal">Prazo final</label>
+            <input id="prazoFinal" type="date" th:field="*{prazoFinal}">
+            <span class="erro" th:errors="*{prazoFinal}"></span></div>
+        <div class="acoes">
+            <button class="botao" type="submit">Salvar</button>
+            <a class="botao sec" th:href="@{/projetos}">Cancelar</a>
+        </div>
     </form>
-    <p><a th:href="@{/}">Voltar</a></p>
+</main>
 </body>
 </html>

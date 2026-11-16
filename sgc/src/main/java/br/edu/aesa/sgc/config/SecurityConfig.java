@@ -33,7 +33,7 @@ public class SecurityConfig {
     SecurityFilterChain filtros(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/login", "/cadastro").permitAll()
+                .requestMatchers("/login", "/cadastro", "/css/**", "/error").permitAll()
                 .anyRequest().authenticated())
             .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/", true))
             .logout(l -> l.logoutSuccessUrl("/login?logout"));

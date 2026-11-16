@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--
+  Moldura comum das telas internas: menu lateral + título no topo + conteúdo.
+  Cada página usa assim:
+    <html th:replace="~{fragments/layout :: pagina('Título', 'projetos', ~{::main})}">
+-->
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR" th:fragment="pagina(titulo, ativo, conteudo)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'SGC - ' + ${titulo}">SGC</title>
+    <link rel="stylesheet" th:href="@{/css/sgc.css}">
+</head>
+<body>
+<div class="app">
+    <aside class="menu">
+        <div class="marca">SGC<small>Sistema de Gestão Cultural</small></div>
+        <nav>
+            <a th:href="@{/}" th:classappend="${ativo == 'home'} ? 'ativo'">Home</a>
+            <a th:href="@{/projetos}" th:classappend="${ativo == 'projetos'} ? 'ativo'">Projetos</a>
+            <a th:href="@{/pessoas}" th:classappend="${ativo == 'pessoas'} ? 'ativo'">Pessoas</a>
+            <a th:href="@{/historico}" th:classappend="${ativo == 'historico'} ? 'ativo'">Histórico</a>
+        </nav>
+        <div class="conta">
+            <a class="perfil" th:href="@{/conta}" th:classappend="${ativo == 'conta'} ? 'ativo'">
+                <span class="avatar" th:text="${inicialLogado}">U</span>
+                <span>Minha conta<br><small th:text="${nomeLogado}">Nome</small></span>
+            </a>
+            <form th:action="@{/logout}" method="post"><button class="sair" type="submit">Sair</button></form>
+        </div>
+    </aside>
+    <div class="principal">
+        <div class="topo">SISTEMA DE GESTÃO CULTURAL</div>
+        <main th:replace="${conteudo}">conteúdo da página</main>
+    </div>
+</div>
+</body>
+</html>

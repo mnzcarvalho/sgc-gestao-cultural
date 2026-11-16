@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Projetos', 'projetos', ~{::main})}">
+<body>
+<main>
+    <div class="barra">
+        <div>
+            <h1>Projetos</h1>
+            <p class="subtitulo" style="margin:0">Só aparecem os projetos em que você participa.</p>
+        </div>
+        <a class="botao" th:href="@{/projetos/novo}">Novo projeto</a>
+    </div>
+
+    <p class="vazio" th:if="${#lists.isEmpty(projetos)}">Você ainda não participa de nenhum projeto.</p>
+    <div class="grade">
+        <div class="cartao" th:each="p : ${projetos}">
+            <h3><a th:href="@{/projetos/{id}(id=${p.id})}" th:text="${p.nome}">Projeto</a></h3>
+            <div class="suave" th:text="${p.descricao}" th:if="${p.descricao != null}">Descrição</div>
+            <div class="suave" th:if="${p.prazoFinal != null}"
+                 th:text="'Prazo: ' + ${#temporals.format(p.prazoFinal, 'dd/MM/yyyy')}">Prazo</div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

@@ -47,6 +47,19 @@ class ProjetosWebTest {
 
     @Test
     @WithMockUser("ana@teste.com")
+    void homeMostraMenuLateralENomeDaPessoa() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("Projetos"),
+                        org.hamcrest.Matchers.containsString("Pessoas"),
+                        org.hamcrest.Matchers.containsString("Histórico"),
+                        org.hamcrest.Matchers.containsString("Minha conta"),
+                        org.hamcrest.Matchers.containsString("Ana"))));
+    }
+
+    @Test
+    @WithMockUser("ana@teste.com")
     void criarProjetoTornaQuemCriouOCriador() throws Exception {
         mvc.perform(post("/projetos").with(csrf())
                         .param("nome", "  Festival de Rua ").param("descricao", "Edição 2027").param("prazoFinal", "2027-03-15"))
@@ -73,7 +86,7 @@ class ProjetosWebTest {
         projetoDe(ana, "Projeto da Ana");
         projetoDe(bruno, "Projeto do Bruno");
 
-        mvc.perform(get("/"))
+        mvc.perform(get("/projetos"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Projeto da Ana")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Projeto do Bruno"))));
@@ -100,7 +113,9 @@ class ProjetosWebTest {
 
         mvc.perform(get("/projetos/" + p.getId()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Bruno - COLABORADOR")));
+                .andExpect(content().string(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("Bruno"),
+                        org.hamcrest.Matchers.containsString("COLABORADOR"))));
     }
 
     @Test

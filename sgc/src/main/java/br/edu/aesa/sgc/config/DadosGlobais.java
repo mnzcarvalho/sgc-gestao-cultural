@@ -1,0 +1,31 @@
+package br.edu.aesa.sgc.config;
+
+import br.edu.aesa.sgc.usuario.UsuarioRepository;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
+/** Dados que o menu lateral mostra em todas as telas (nome e inicial de quem está logado). */
+@ControllerAdvice
+public class DadosGlobais {
+
+    private final UsuarioRepository usuarios;
+
+    public DadosGlobais(UsuarioRepository usuarios) {
+        this.usuarios = usuarios;
+    }
+
+    @ModelAttribute("nomeLogado")
+    public String nomeLogado(Authentication auth) {
+        if (auth == null) {
+            return null;
+        }
+        return usuarios.findByEmail(auth.getName()).map(u -> u.getNome()).orElse(auth.getName());
+    }
+
+    @ModelAttribute("inicialLogado")
+    public String inicialLogado(Authentication auth) {
+        String nome = nomeLogado(auth);
+        return nome == null || nome.isBlank() ? "?" : nome.substring(0, 1).toUpperCase();
+    }
+}

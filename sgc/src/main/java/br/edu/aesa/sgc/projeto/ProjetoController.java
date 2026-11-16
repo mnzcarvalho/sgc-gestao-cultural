@@ -19,12 +19,11 @@ public class ProjetoController {
         this.service = service;
     }
 
-    /** Página inicial: lista só os projetos em que a pessoa logada participa. */
-    @GetMapping("/")
-    public String inicio(Authentication auth, Model model) {
-        model.addAttribute("email", auth.getName());
+    /** Lista só os projetos em que a pessoa logada participa. */
+    @GetMapping("/projetos")
+    public String lista(Authentication auth, Model model) {
         model.addAttribute("projetos", service.listarDoUsuario(auth.getName()));
-        return "inicio";
+        return "projetos";
     }
 
     @GetMapping("/projetos/novo")
