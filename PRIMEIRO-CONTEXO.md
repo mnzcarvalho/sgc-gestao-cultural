@@ -28,7 +28,7 @@ Não funcionais: resposta em menos de 0,5 s (confirmar em quais operações) e t
 **Fora da v1:** IA, busca automática de editais, financeiro, app móvel, e-mail/WhatsApp.
 
 ## Estado atual (16/11/2026)
-**O código da v1 está completo e testado (82 testes passando).** Decidiu-se fazer **todo o código primeiro e a documentação (relatório) depois**, para não reescrever o relatório a cada mudança. O relatório ainda NÃO foi escrito além do rascunho `DDE_SGC_v1.md`.
+**O código da v1 está completo e testado (306 testes passando).** Decidiu-se fazer **todo o código primeiro e a documentação (relatório) depois**, para não reescrever o relatório a cada mudança. O relatório ainda NÃO foi escrito além do rascunho `DDE_SGC_v1.md`.
 
 Funcionalidades prontas (pacotes em `sgc/src/main/java/br/edu/aesa/sgc/`):
 - **usuario**: cadastro, login (e-mail + senha BCrypt), Minha conta (trocar nome e senha).
@@ -39,6 +39,15 @@ Funcionalidades prontas (pacotes em `sgc/src/main/java/br/edu/aesa/sgc/`):
 - **duplicacao**: duplicar projeto (opções: copiar equipe e editais; documentos nunca são copiados; quem duplica vira Criador, o criador antigo vira Gerente).
 - **historico**: registra eventos dos projetos; eventos de documentos são "restritos" (só gestores e o autor veem).
 - Layout: menu lateral (Home, Projetos, Pessoas, Histórico, Minha conta) em `templates/fragments/layout.html` e `static/css/sgc.css`.
+
+**Atualização (16/11/2026, 2ª rodada) — o Eduardo pediu pessoas sem cadastro, funções e categorias editáveis:**
+- **Agenda particular** (`contato/`): pessoas SEM login e SEM acesso, cadastradas por um produtor, que só ele vê (página Pessoas). Ele as coloca nos projetos (`Integrante` com `contato`) e envia os documentos em nome delas (recebidos por e-mail/WhatsApp). Documentos e eventos de histórico dessas pessoas são visíveis só para quem as cadastrou (`Visibilidade.AUTOR`); gerentes e colaboradores do projeto não os veem. Para colaborar de verdade, a pessoa se cadastra e o Criador a convida pelo e-mail.
+- **`Integrante`** (projeto): toda pessoa na equipe (com login = ligada a `Usuario` e a `Participacao`; sem login = ligada a `Contato`). Documentos pertencem ao `Integrante`. Funções (Cinegrafista, Direção geral, Músico...) ficam no integrante, por projeto.
+- **Catálogo** (`catalogo/`, `Opcao`): funções e categorias de documento; as padrão (dono nulo) são criadas por `CatalogoInicial` e ninguém altera; cada pessoa cria/renomeia/apaga as suas (nome único sem diferenciar acento/maiúscula; opção em uso não apaga). O gerente também escolhe as opções criadas pelo criador do projeto. `Documento.tipo` virou `categoria` (FK); `getTipo()` devolve o nome e a conferência de editais continua comparando pelo nome.
+- Prazos passados são recusados ao criar projeto/edital (ao editar vale a data já gravada). Correções de robustez: limites de coluna iguais aos do formulário, login sem diferenciar maiúsculas, tratamento global de erros (`TratamentoDeErros`: arquivo grande, parâmetro inválido), arquivo só apagado após o commit, tipo do arquivo pela extensão, cookie de sessão seguro, alertas de vencidos só até 90 dias.
+- Dentro dos testes: `TestesApoio` tem atalhos; tests web usam `projetos.flush()` (não `saveAndFlush`, que faz merge e deixa objetos sem id).
+- **Pendências conhecidas** (não feitas): limite de tentativas de login; mensagem genérica na equipe (hoje revela se o e-mail existe); migrações de banco (Flyway) e perfil de produção; funcionalidades sugeridas: arquivar projeto, status do projeto/edital, busca e filtros, recuperar senha, tarefas/cronograma, exportar equipe/checklist.
+- Se o banco de dev estiver antigo: as tabelas `documentos` e `eventos` mudaram de formato (apague-as; o Hibernate recria) e é preciso criar linhas em `integrantes` para as participações já existentes.
 
 Regra de ouro (SaaS): quem não participa de um projeto recebe 404 em tudo que é dele (ver, editar, documentos, editais, equipe, duplicar). Há testes para isso em cada módulo.
 

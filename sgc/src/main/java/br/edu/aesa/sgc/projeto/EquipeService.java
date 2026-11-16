@@ -112,7 +112,8 @@ public class EquipeService {
     public void removerPapel(Long projetoId, Long participacaoId, String emailLogado) {
         Projeto projeto = criadorDe(projetoId, emailLogado);
         Participacao alvo = projeto.getParticipacoes().stream()
-                .filter(p -> participacaoId.equals(p.getId())).findFirst().orElse(null);
+                .filter(p -> participacaoId.equals(p.getId())).findFirst()
+                .orElseThrow(() -> new RegraDeNegocioException("Esta participação não existe neste projeto."));
         projeto.removerParticipacao(participacaoId);
         historico.registrar(projeto, emailLogado, "removeu o papel " + alvo.getPapel() + " de " + alvo.getUsuario().getNome(), false);
     }

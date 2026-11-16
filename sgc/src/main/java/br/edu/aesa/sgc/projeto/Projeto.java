@@ -70,7 +70,8 @@ public class Projeto {
     /** Coloca uma pessoa da agenda particular de alguém na equipe. Ela não ganha acesso ao projeto. */
     public Integrante adicionarContato(br.edu.aesa.sgc.contato.Contato contato) {
         boolean jaEsta = integrantes.stream()
-                .anyMatch(i -> i.getContato() != null && contato.getId() != null && contato.getId().equals(i.getContato().getId()));
+                .anyMatch(i -> i.getContato() != null && (i.getContato() == contato
+                        || (contato.getId() != null && contato.getId().equals(i.getContato().getId()))));
         if (jaEsta) {
             throw new RegraDeNegocioException("Esta pessoa já está na equipe deste projeto.");
         }

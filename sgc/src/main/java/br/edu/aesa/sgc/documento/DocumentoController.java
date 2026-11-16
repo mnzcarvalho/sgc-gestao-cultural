@@ -53,11 +53,22 @@ public class DocumentoController {
         Documento doc = service.buscar(docId, auth.getName());
         Resource arquivo = service.arquivo(doc);
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(doc.getContentType() == null
-                        ? MediaType.APPLICATION_OCTET_STREAM_VALUE : doc.getContentType()))
+                .contentType(tipoSeguro(doc.getContentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(doc.getNomeOriginal(), StandardCharsets.UTF_8).build().toString())
                 .body(arquivo);
+    }
+
+    /** Um tipo gravado errado (dado antigo ou editado à mão) nunca derruba o download. */
+    private static MediaType tipoSeguro(String contentType) {
+        if (contentType == null) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+        try {
+            return MediaType.parseMediaType(contentType);
+        } catch (org.springframework.http.InvalidMediaTypeException e) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
     }
 
     @GetMapping("/documentos/{docId}/editar")

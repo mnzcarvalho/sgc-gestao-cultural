@@ -195,8 +195,6 @@ class SegurancaWebTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("BUG: DocumentoController.baixar (linha 56) usa MediaType.parseMediaType sem tratar InvalidMediaTypeException; "
-            + "um content-type gravado inválido (ex.: \"foo\") causa erro 500. Hoje o tipo vem sempre da extensão, então só ocorre com dados antigos/manuais.")
     @WithMockUser("ana@teste.com")
     void downloadComContentTypeInvalidoNaoDaErro500()throws Exception {
         Documento doc = documento("foo");   // não é um tipo MIME válido (sem barra)
