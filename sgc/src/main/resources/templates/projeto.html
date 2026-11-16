@@ -21,12 +21,31 @@
 
     <h2>Equipe</h2>
     <table class="tabela">
-        <tr><th>Pessoa</th><th>Papel</th></tr>
+        <tr><th>Pessoa</th><th>E-mail</th><th>Papel</th><th th:if="${podeEditar}"></th></tr>
         <tr th:each="pa : ${projeto.participacoes}">
             <td th:text="${pa.usuario.nome}">Pessoa</td>
+            <td class="suave" th:text="${pa.usuario.email}">email</td>
             <td><span class="selo" th:classappend="${#strings.toLowerCase(pa.papel)}" th:text="${pa.papel}">PAPEL</span></td>
+            <td th:if="${podeEditar}">
+                <form th:if="${pa.papel.name() != 'CRIADOR'}" method="post"
+                      th:action="@{/projetos/{id}/equipe/{pid}/remover(id=${projeto.id}, pid=${pa.id})}">
+                    <button class="botao sec pequeno" type="submit">Remover papel</button>
+                </form>
+            </td>
         </tr>
     </table>
+
+    <form class="cartao linha" style="margin-top:14px" th:if="${podeEditar}" method="post"
+          th:action="@{/projetos/{id}/equipe(id=${projeto.id})}">
+        <div class="campo"><label for="emailPessoa">Adicionar pessoa (e-mail já cadastrado)</label>
+            <input id="emailPessoa" type="email" name="email" required></div>
+        <div class="campo"><label for="papel">Papel</label>
+            <select id="papel" name="papel">
+                <option value="COLABORADOR">Colaborador</option>
+                <option value="GERENTE">Gerente</option>
+            </select></div>
+        <button class="botao" type="submit">Adicionar</button>
+    </form>
 </main>
 </body>
 </html>

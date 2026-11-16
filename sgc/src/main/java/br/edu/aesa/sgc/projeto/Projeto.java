@@ -55,12 +55,28 @@ public class Projeto {
     /** Adiciona uma pessoa ao projeto com um papel. A mesma pessoa pode ter papéis diferentes. */
     public Participacao adicionarPessoa(br.edu.aesa.sgc.usuario.Usuario usuario, Papel papel) {
         boolean jaExiste = participacoes.stream()
-                .anyMatch(p -> p.getUsuario().equals(usuario) && p.getPapel() == papel);
+                .anyMatch(p -> mesmaPessoa(p.getUsuario(), usuario) && p.getPapel() == papel);
         if (jaExiste) {
-            throw new IllegalArgumentException("Esta pessoa já tem este papel no projeto.");
+            throw new RegraDeNegocioException("Esta pessoa já tem este papel no projeto.");
         }
         Participacao participacao = new Participacao(this, usuario, papel);
         participacoes.add(participacao);
         return participacao;
+    }
+
+    /** Tira um papel de uma pessoa. O papel de criador nunca pode ser removido. */
+    public void removerParticipacao(Long participacaoId) {
+        Participacao alvo = participacoes.stream()
+                .filter(p -> participacaoId.equals(p.getId()))
+                .findFirst()
+                .orElseThrow(() -> new RegraDeNegocioException("Esta participação não existe neste projeto."));
+        if (alvo.getPapel() == Papel.CRIADOR) {
+            throw new RegraDeNegocioException("O papel de criador não pode ser removido.");
+        }
+        participacoes.remove(alvo);
+    }
+
+    private static boolean mesmaPessoa(br.edu.aesa.sgc.usuario.Usuario a, br.edu.aesa.sgc.usuario.Usuario b) {
+        return a == b || (a.getId() != null && a.getId().equals(b.getId()));
     }
 }

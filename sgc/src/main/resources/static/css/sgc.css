@@ -81,6 +81,8 @@ a { color: var(--destaque-escuro); }
     background: var(--cartao);
 }
 main { padding: 28px 32px; max-width: 1100px; width: 100%; }
+.avisos { padding: 20px 32px 0; max-width: 1100px; width: 100%; }
+.avisos .msg { margin: 0; }
 main h1 { margin: 0 0 4px; font-size: 1.6rem; }
 main h2 { font-size: 1.15rem; margin: 28px 0 10px; }
 .subtitulo { color: var(--suave); margin: 0 0 22px; }

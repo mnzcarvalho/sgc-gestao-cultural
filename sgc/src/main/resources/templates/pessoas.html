@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Pessoas', 'pessoas', ~{::main})}">
+<body>
+<main>
+    <h1>Pessoas</h1>
+    <p class="subtitulo">Quem trabalha com você nos seus projetos.</p>
+
+    <p class="vazio" th:if="${#lists.isEmpty(colegas)}">
+        Ainda não há outras pessoas nos seus projetos. Adicione gente pela página de cada projeto.
+    </p>
+    <table class="tabela" th:unless="${#lists.isEmpty(colegas)}">
+        <tr><th>Pessoa</th><th>E-mail</th><th>Projetos e papéis</th></tr>
+        <tr th:each="c : ${colegas}">
+            <td th:text="${c.nome}">Nome</td>
+            <td class="suave" th:text="${c.email}">email</td>
+            <td>
+                <div th:each="v : ${c.vinculos}">
+                    <a th:href="@{/projetos/{id}(id=${v.projetoId})}" th:text="${v.projetoNome}">Projeto</a>
+                    <span class="selo" th:classappend="${#strings.toLowerCase(v.papel)}" th:text="${v.papel}">PAPEL</span>
+                </div>
+            </td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>
