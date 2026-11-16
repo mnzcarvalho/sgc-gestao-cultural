@@ -1,0 +1,135 @@
+package br.edu.aesa.sgc.edital;
+
+import br.edu.aesa.sgc.comum.SituacaoPrazo;
+import br.edu.aesa.sgc.documento.DocumentoRepository;
+import br.edu.aesa.sgc.projeto.*;
+import br.edu.aesa.sgc.usuario.UsuarioRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+
+/**
+ * Regras dos editais. Todos do projeto veem a lista de editais; só os gestores (criador e gerente)
+ * cadastram, editam, excluem e conferem os documentos.
+ */
+@Service
+@Transactional
+public class EditalService {
+
+    public record Item(Edital edital, SituacaoPrazo situacao) { }
+
+    public record Lista(Projeto projeto, List<Item> itens, boolean gestor) { }
+
+    public record Detalhe(Edital edital, SituacaoPrazo situacao, Conferencia.Resultado conferencia) { }
+
+    private final EditalRepository editais;
+    private final DocumentoRepository documentos;
+    private final ProjetoService projetos;
+    private final UsuarioRepository usuarios;
+    private final Clock relogio;
+
+    public EditalService(EditalRepository editais, DocumentoRepository documentos, ProjetoService projetos,
+                         UsuarioRepository usuarios, Clock relogio) {
+        this.editais = editais;
+        this.documentos = documentos;
+        this.projetos = projetos;
+        this.usuarios = usuarios;
+        this.relogio = relogio;
+    }
+
+    @Transactional(readOnly = true)
+    public Lista listar(Long projetoId, String emailLogado) {
+        Projeto projeto = projetos.buscar(projetoId, emailLogado);
+        LocalDate hoje = LocalDate.now(relogio);
+        List<Item> itens = editais.findByProjetoIdOrderByPrazoInscricaoAsc(projetoId).stream()
+                .map(e -> new Item(e, SituacaoPrazo.de(e.getPrazoInscricao(), hoje)))
+                .toList();
+        return new Lista(projeto, itens, gestor(projeto, emailLogado));
+    }
+
+    @Transactional(readOnly = true)
+    public Projeto projetoParaCadastro(Long projetoId, String emailLogado) {
+        return gestorDe(projetoId, emailLogado);
+    }
+
+    public Edital criar(Long projetoId, EditalForm form, String emailLogado) {
+        Projeto projeto = gestorDe(projetoId, emailLogado);
+        return editais.save(new Edital(projeto, form.nome().trim(), vazioParaNulo(form.orgao()),
+                form.prazoInscricao(), vazioParaNulo(form.link()), linhas(form.documentosExigidos())));
+    }
+
+    /** Edital visível para quem participa do projeto dele (senão 404). */
+    @Transactional(readOnly = true)
+    public Edital buscar(Long editalId, String emailLogado) {
+        Edital edital = editais.carregar(editalId).orElseThrow(ProjetoNaoEncontradoException::new);
+        projetos.buscar(edital.getProjeto().getId(), emailLogado);
+        return edital;
+    }
+
+    /** Detalhe com a conferência de documentos. A conferência só aparece para gestores. */
+    @Transactional(readOnly = true)
+    public Detalhe detalhar(Long editalId, String emailLogado) {
+        Edital edital = buscar(editalId, emailLogado);
+        Projeto projeto = projetos.buscar(edital.getProjeto().getId(), emailLogado);
+        Conferencia.Resultado conferencia = null;
+        if (gestor(projeto, emailLogado)) {
+            conferencia = Conferencia.conferir(edital.getDocumentosExigidos(), edital.getPrazoInscricao(),
+                    documentos.findByProjetoIdOrderByEnviadoEmDesc(projeto.getId()));
+        }
+        return new Detalhe(edital, SituacaoPrazo.de(edital.getPrazoInscricao(), LocalDate.now(relogio)), conferencia);
+    }
+
+    public Edital editar(Long editalId, EditalForm form, String emailLogado) {
+        Edital edital = editalDeGestor(editalId, emailLogado);
+        edital.alterar(form.nome().trim(), vazioParaNulo(form.orgao()), form.prazoInscricao(),
+                vazioParaNulo(form.link()), linhas(form.documentosExigidos()));
+        return edital;
+    }
+
+    public Long excluir(Long editalId, String emailLogado) {
+        Edital edital = editalDeGestor(editalId, emailLogado);
+        editais.delete(edital);
+        return edital.getProjeto().getId();
+    }
+
+    @Transactional(readOnly = true)
+    public Edital editalParaEdicao(Long editalId, String emailLogado) {
+        return editalDeGestor(editalId, emailLogado);
+    }
+
+    private Edital editalDeGestor(Long editalId, String emailLogado) {
+        Edital edital = buscar(editalId, emailLogado);
+        gestorDe(edital.getProjeto().getId(), emailLogado);
+        return edital;
+    }
+
+    private Projeto gestorDe(Long projetoId, String emailLogado) {
+        Projeto projeto = projetos.buscar(projetoId, emailLogado);
+        if (!gestor(projeto, emailLogado)) {
+            throw new SemPermissaoException("Só o criador e os gerentes do projeto mexem nos editais.");
+        }
+        return projeto;
+    }
+
+    private boolean gestor(Projeto projeto, String emailLogado) {
+        return projeto.ehGestor(usuarios.findByEmail(emailLogado).orElseThrow().getId());
+    }
+
+    /** Uma linha = um documento exigido. Ignora linhas vazias e repetidas. */
+    static List<String> linhas(String texto) {
+        if (texto == null) {
+            return List.of();
+        }
+        return new LinkedHashSet<>(Arrays.stream(texto.split("\\R"))
+                .map(String::trim).filter(s -> !s.isEmpty()).toList()).stream().toList();
+    }
+
+    private static String vazioParaNulo(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
+    }
+}

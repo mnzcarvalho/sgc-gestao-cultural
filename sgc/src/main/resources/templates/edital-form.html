@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Edital', 'projetos', ~{::main})}">
+<body>
+<main>
+    <h1 th:text="${titulo}">Edital</h1>
+    <p class="subtitulo">Projeto <span th:text="${projeto.nome}">Projeto</span></p>
+    <form class="cartao" th:action="@{${acao}}" th:object="${editalForm}" method="post">
+        <div class="campo"><label for="nome">Nome do edital</label>
+            <input id="nome" type="text" th:field="*{nome}">
+            <span class="erro" th:errors="*{nome}"></span></div>
+        <div class="campo"><label for="orgao">Órgão ou instituição (opcional)</label>
+            <input id="orgao" type="text" th:field="*{orgao}">
+            <span class="erro" th:errors="*{orgao}"></span></div>
+        <div class="campo"><label for="prazoInscricao">Prazo de inscrição</label>
+            <input id="prazoInscricao" type="date" th:field="*{prazoInscricao}">
+            <span class="erro" th:errors="*{prazoInscricao}"></span></div>
+        <div class="campo"><label for="link">Link do edital (opcional)</label>
+            <input id="link" type="url" th:field="*{link}" placeholder="https://">
+            <span class="erro" th:errors="*{link}"></span></div>
+        <div class="campo"><label for="documentosExigidos">Documentos exigidos (um por linha)</label>
+            <textarea id="documentosExigidos" th:field="*{documentosExigidos}" rows="6"
+                      placeholder="RG&#10;Currículo&#10;Comprovante de residência"></textarea>
+            <span class="suave">Use o mesmo nome do "tipo" dos documentos enviados para a conferência funcionar.</span>
+            <span class="erro" th:errors="*{documentosExigidos}"></span></div>
+        <div class="acoes">
+            <button class="botao" type="submit">Salvar</button>
+            <a class="botao sec" th:href="@{/projetos/{id}/editais(id=${projeto.id})}">Cancelar</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

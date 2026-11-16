@@ -10,6 +10,7 @@
                th:text="'Prazo final: ' + ${#temporals.format(projeto.prazoFinal, 'dd/MM/yyyy')}">Prazo</p>
         </div>
         <div class="acoes">
+            <a class="botao sec" th:href="@{/projetos/{id}/editais(id=${projeto.id})}">Editais</a>
             <a class="botao sec" th:href="@{/projetos/{id}/documentos(id=${projeto.id})}">Documentos</a>
             <a class="botao sec" th:if="${podeEditar}" th:href="@{/projetos/{id}/editar(id=${projeto.id})}">Editar</a>
             <a class="botao sec" th:href="@{/projetos}">Voltar</a>

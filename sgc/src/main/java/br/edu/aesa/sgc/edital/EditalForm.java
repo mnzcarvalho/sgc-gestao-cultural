@@ -1,0 +1,39 @@
+package br.edu.aesa.sgc.edital;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
+
+/** Dados digitados ao cadastrar ou editar um edital. Os documentos exigidos vêm um por linha. */
+public record EditalForm(
+        @NotBlank(message = "Informe o nome do edital.")
+        @Size(max = 160, message = "O nome pode ter no máximo 160 caracteres.")
+        String nome,
+
+        @Size(max = 160, message = "O órgão pode ter no máximo 160 caracteres.")
+        String orgao,
+
+        @NotNull(message = "Informe o prazo de inscrição.")
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate prazoInscricao,
+
+        @Pattern(regexp = "^$|^https?://\\S+$", message = "O link precisa começar com http:// ou https://")
+        @Size(max = 500, message = "O link pode ter no máximo 500 caracteres.")
+        String link,
+
+        @Size(max = 4000, message = "A lista de documentos está grande demais.")
+        String documentosExigidos) {
+
+    public static EditalForm vazio() {
+        return new EditalForm("", "", null, "", "");
+    }
+
+    public static EditalForm de(Edital e) {
+        return new EditalForm(e.getNome(), e.getOrgao(), e.getPrazoInscricao(), e.getLink(),
+                String.join("\n", e.getDocumentosExigidos()));
+    }
+}

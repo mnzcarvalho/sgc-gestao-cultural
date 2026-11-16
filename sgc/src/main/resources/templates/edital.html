@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Edital', 'projetos', ~{::main})}">
+<body>
+<main>
+    <div class="barra">
+        <div>
+            <h1 th:text="${detalhe.edital.nome}">Edital</h1>
+            <p class="subtitulo" style="margin:0">
+                <span th:if="${detalhe.edital.orgao != null}" th:text="${detalhe.edital.orgao} + ' · '"></span>
+                Projeto <a th:href="@{/projetos/{id}(id=${detalhe.edital.projeto.id})}" th:text="${detalhe.edital.projeto.nome}">Projeto</a>
+            </p>
+        </div>
+        <div class="acoes">
+            <a class="botao sec" th:if="${gestor}" th:href="@{/editais/{id}/editar(id=${detalhe.edital.id})}">Editar</a>
+            <form th:if="${gestor}" method="post" th:action="@{/editais/{id}/excluir(id=${detalhe.edital.id})}"
+                  onsubmit="return confirm('Excluir este edital?')">
+                <button class="botao perigo" type="submit">Excluir</button>
+            </form>
+            <a class="botao sec" th:href="@{/projetos/{id}/editais(id=${detalhe.edital.projeto.id})}">Voltar</a>
+        </div>
+    </div>
+
+    <div class="cartao">
+        <p style="margin:0">
+            Inscrições até <strong th:text="${#temporals.format(detalhe.edital.prazoInscricao, 'dd/MM/yyyy')}">01/01/2027</strong>
+            <span class="selo" th:classappend="${detalhe.situacao.css}" th:text="${detalhe.situacao.rotulo}">Em dia</span>
+        </p>
+        <p style="margin:8px 0 0" th:if="${detalhe.edital.link != null}">
+            <a th:href="${detalhe.edital.link}" target="_blank" rel="noopener noreferrer">Abrir o edital</a>
+        </p>
+    </div>
+
+    <h2>Documentos exigidos</h2>
+    <p class="vazio" th:if="${#lists.isEmpty(detalhe.edital.documentosExigidos)}">Este edital não tem lista de documentos exigidos.</p>
+
+    <!-- Gestores: conferência com os documentos enviados -->
+    <div th:if="${gestor and detalhe.conferencia != null and !#lists.isEmpty(detalhe.conferencia.itens)}">
+        <p class="msg" th:if="${detalhe.conferencia.pronto}">Tudo certo: todos os documentos exigidos foram enviados e valem até o prazo.</p>
+        <table class="tabela">
+            <tr><th>Documento exigido</th><th>Situação</th><th>Enviado por</th></tr>
+            <tr th:each="i : ${detalhe.conferencia.itens}">
+                <td th:text="${i.exigido}">RG</td>
+                <td><span class="selo" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Enviado</span></td>
+                <td class="suave">
+                    <span th:each="d, st : ${i.encontrados}"
+                          th:text="${d.dono.nome} + (${d.validade != null} ? ' (válido até ' + ${#temporals.format(d.validade, 'dd/MM/yyyy')} + ')' : '') + (${st.last} ? '' : ', ')"></span>
+                    <span th:if="${#lists.isEmpty(i.encontrados)}">—</span>
+                </td>
+            </tr>
+        </table>
+        <p class="suave" style="margin-top:10px">
+            <a th:href="@{/projetos/{id}/documentos(id=${detalhe.edital.projeto.id})}">Ir para os documentos do projeto</a>
+        </p>
+    </div>
+
+    <!-- Colaboradores: só a lista -->
+    <ul th:unless="${gestor}">
+        <li th:each="d : ${detalhe.edital.documentosExigidos}" th:text="${d}">Documento</li>
+    </ul>
+</main>
+</body>
+</html>
