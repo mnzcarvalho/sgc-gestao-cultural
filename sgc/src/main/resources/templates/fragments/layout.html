@@ -14,15 +14,26 @@
 <body>
 <div class="app">
     <aside class="menu">
-        <div class="marca">SGC<small>Sistema de Gestão Cultural</small></div>
-        <nav>
-            <a th:href="@{/}" th:classappend="${ativo == 'home'} ? 'ativo'">Home</a>
-            <a th:href="@{/projetos}" th:classappend="${ativo == 'projetos'} ? 'ativo'">Projetos</a>
-            <a th:href="@{/pessoas}" th:classappend="${ativo == 'pessoas'} ? 'ativo'">Pessoas</a>
-            <a th:href="@{/historico}" th:classappend="${ativo == 'historico'} ? 'ativo'">Histórico</a>
+        <div class="marca">
+            <span class="selo-marca" aria-hidden="true">S</span>
+            <span>SGC<small>Sistema de Gestão Cultural</small></span>
+        </div>
+        <nav aria-label="Menu principal">
+            <a th:href="@{/}" th:classappend="${ativo == 'home'} ? 'ativo'" th:attr="aria-current=${ativo == 'home'} ? 'page' : null">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                Home</a>
+            <a th:href="@{/projetos}" th:classappend="${ativo == 'projetos'} ? 'ativo'" th:attr="aria-current=${ativo == 'projetos'} ? 'page' : null">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                Projetos</a>
+            <a th:href="@{/pessoas}" th:classappend="${ativo == 'pessoas'} ? 'ativo'" th:attr="aria-current=${ativo == 'pessoas'} ? 'page' : null">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Pessoas</a>
+            <a th:href="@{/historico}" th:classappend="${ativo == 'historico'} ? 'ativo'" th:attr="aria-current=${ativo == 'historico'} ? 'page' : null">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Histórico</a>
         </nav>
         <div class="conta">
-            <a class="perfil" th:href="@{/conta}" th:classappend="${ativo == 'conta'} ? 'ativo'">
+            <a class="perfil" th:href="@{/conta}" th:classappend="${ativo == 'conta'} ? 'ativo'" th:attr="aria-current=${ativo == 'conta'} ? 'page' : null">
                 <span class="avatar" th:text="${inicialLogado}">U</span>
                 <span>Minha conta<br><small th:text="${nomeLogado}">Nome</small></span>
             </a>
@@ -31,7 +42,7 @@
     </aside>
     <div class="principal">
         <div class="topo">SISTEMA DE GESTÃO CULTURAL</div>
-        <div class="avisos" th:if="${msg != null or erro != null}">
+        <div class="avisos" th:if="${msg != null or erro != null}" role="status">
             <p class="msg" th:if="${msg != null}" th:text="${msg}">Mensagem</p>
             <p class="msg erro-geral" th:if="${erro != null}" th:text="${erro}">Erro</p>
         </div>
