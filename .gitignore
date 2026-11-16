@@ -5,3 +5,6 @@ sgc/contas-de-teste-desenvolvimento.md
 .agents/
 .claude/skills/
 .claude/worktrees/
+
+# Materiais da faculdade (nao publicar)
+*.docx
