@@ -38,6 +38,7 @@ class EditalWebTest {
     @Autowired ProjetoRepository projetos;
     @Autowired EditalRepository editais;
     @Autowired DocumentoRepository documentos;
+    @Autowired br.edu.aesa.sgc.catalogo.OpcaoRepository opcoes;
 
     Usuario ana, bruno, carla, eva;
     Projeto projeto;
@@ -155,9 +156,11 @@ class EditalWebTest {
     @WithMockUser("bruno@teste.com")
     void gerenteVeAConferenciaDosDocumentosExigidos() throws Exception {
         Edital e = novoEdital();
-        documentos.saveAndFlush(new Documento(projeto, carla, "rg", "rg.pdf", "a1", "application/pdf", 1, null, LocalDateTime.now()));
-        documentos.saveAndFlush(new Documento(projeto, carla, "Curriculo", "cv.pdf", "a2", "application/pdf", 1,
-                LocalDate.of(2027, 1, 1), LocalDateTime.now()));   // vence antes do prazo (01/03/2027)
+        var daCarla = br.edu.aesa.sgc.TestesApoio.integrante(projeto, carla);
+        documentos.saveAndFlush(new Documento(projeto, daCarla, br.edu.aesa.sgc.TestesApoio.categoria(opcoes, "RG"),
+                "rg.pdf", "a1", "application/pdf", 1, null, LocalDateTime.now()));
+        documentos.saveAndFlush(new Documento(projeto, daCarla, br.edu.aesa.sgc.TestesApoio.categoria(opcoes, "Currículo"),
+                "cv.pdf", "a2", "application/pdf", 1, LocalDate.of(2027, 1, 1), LocalDateTime.now()));   // vence antes do prazo (01/03/2027)
 
         mvc.perform(get("/editais/" + e.getId()))
                 .andExpect(status().isOk())

@@ -7,18 +7,26 @@ import org.springframework.data.jpa.repository.Query;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface DocumentoRepository extends JpaRepository<Documento, Long> {
 
-    @EntityGraph(attributePaths = {"dono", "projeto"})
+    @EntityGraph(attributePaths = {"dono", "projeto", "categoria"})
     List<Documento> findByProjetoIdOrderByEnviadoEmDesc(Long projetoId);
 
-    @EntityGraph(attributePaths = {"dono", "projeto"})
+    @EntityGraph(attributePaths = {"dono", "projeto", "categoria"})
     @Query("select d from Documento d where d.id = :id")
-    java.util.Optional<Documento> carregar(Long id);
+    Optional<Documento> carregar(Long id);
 
-    /** Documentos que vencem até a data limite (inclui os já vencidos), só dos projetos informados. */
-    @EntityGraph(attributePaths = {"dono", "projeto"})
-    @Query("select d from Documento d where d.projeto.id in :projetoIds and d.validade is not null and d.validade <= :limite order by d.validade")
-    List<Documento> vencendoAte(Collection<Long> projetoIds, LocalDate limite);
+    /** Documentos com validade entre as duas datas (inclui os vencidos recentemente), só dos projetos informados. */
+    @EntityGraph(attributePaths = {"dono", "projeto", "categoria"})
+    @Query("select d from Documento d where d.projeto.id in :projetoIds and d.validade is not null "
+            + "and d.validade >= :de and d.validade <= :ate order by d.validade")
+    List<Documento> comValidadeEntre(Collection<Long> projetoIds, LocalDate de, LocalDate ate);
+
+    long countByCategoriaId(Long categoriaId);
+
+    long countByDonoContatoId(Long contatoId);
+
+    long countByDonoId(Long integranteId);
 }

@@ -9,7 +9,7 @@ import java.util.Optional;
 public interface ProjetoRepository extends JpaRepository<Projeto, Long> {
 
     /** Só devolve projetos em que a pessoa participa (regra: cada um vê apenas os seus). */
-    @Query("select distinct p from Projeto p join p.participacoes pa where pa.usuario.id = :usuarioId")
+    @Query("select p from Projeto p where p.id in (select pa.projeto.id from Participacao pa where pa.usuario.id = :usuarioId) order by lower(p.nome)")
     List<Projeto> findDoUsuario(Long usuarioId);
 
     /**

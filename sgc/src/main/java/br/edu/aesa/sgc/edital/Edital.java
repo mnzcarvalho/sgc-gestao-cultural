@@ -23,17 +23,19 @@ public class Edital {
     @Column(nullable = false, length = 160)
     private String nome;
 
+    @Column(length = 160)
     private String orgao;
 
     @Column(nullable = false)
     private LocalDate prazoInscricao;
 
+    @Column(length = 500)
     private String link;
 
     @ElementCollection
     @CollectionTable(name = "edital_documentos_exigidos", joinColumns = @JoinColumn(name = "edital_id"))
     @OrderColumn(name = "posicao")
-    @Column(name = "documento", nullable = false)
+    @Column(name = "documento", nullable = false, length = 160)
     private List<String> documentosExigidos = new ArrayList<>();
 
     protected Edital() {

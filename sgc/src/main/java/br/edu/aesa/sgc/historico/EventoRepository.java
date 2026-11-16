@@ -9,12 +9,18 @@ import java.util.List;
 
 public interface EventoRepository extends JpaRepository<Evento, Long> {
 
-    /** Eventos dos projetos da pessoa; os restritos só nos projetos em que ela é gestora ou quando ela é a autora. */
+    /**
+     * Eventos dos projetos da pessoa. O autor sempre vê os próprios; os de visibilidade GESTORES
+     * só aparecem nos projetos em que a pessoa é gestora; os de AUTOR só para o autor.
+     */
     @Query("""
             select e from Evento e join fetch e.autor join fetch e.projeto
             where e.projeto.id in :projetoIds
-              and (e.restrito = false or e.projeto.id in :projetosDeGestor or e.autor.id = :usuarioId)
+              and (e.autor.id = :usuarioId
+                   or e.visibilidade = :todos
+                   or (e.visibilidade = :gestores and e.projeto.id in :projetosDeGestor))
             order by e.quando desc, e.id desc
             """)
-    List<Evento> visiveis(Collection<Long> projetoIds, Collection<Long> projetosDeGestor, Long usuarioId, Pageable limite);
+    List<Evento> visiveis(Collection<Long> projetoIds, Collection<Long> projetosDeGestor, Long usuarioId,
+                          Visibilidade todos, Visibilidade gestores, Pageable limite);
 }

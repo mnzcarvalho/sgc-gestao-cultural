@@ -41,6 +41,7 @@ class AlertaWebTest {
     @Autowired UsuarioRepository usuarios;
     @Autowired ProjetoRepository projetos;
     @Autowired DocumentoRepository documentos;
+    @Autowired br.edu.aesa.sgc.catalogo.OpcaoRepository opcoes;
     @Autowired EditalRepository editais;
     @Autowired Clock relogio;
 
@@ -62,7 +63,8 @@ class AlertaWebTest {
     }
 
     private void doc(Usuario dono, String tipo, LocalDate validade) {
-        documentos.saveAndFlush(new Documento(projeto, dono, tipo, tipo + ".pdf", "x-" + tipo + dono.getId(),
+        documentos.saveAndFlush(new Documento(projeto, br.edu.aesa.sgc.TestesApoio.integrante(projeto, dono),
+                br.edu.aesa.sgc.TestesApoio.categoria(opcoes, tipo), tipo + ".pdf", "x-" + tipo + dono.getId(),
                 "application/pdf", 1, validade, LocalDateTime.now()));
     }
 

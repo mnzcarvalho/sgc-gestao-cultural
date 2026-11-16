@@ -20,6 +20,10 @@ public class UsuarioService {
         if (repository.findByEmail(email).isPresent()) {
             throw new EmailJaCadastradoException();
         }
-        return repository.save(new Usuario(form.nome().trim(), email, encoder.encode(form.senha())));
+        try {
+            return repository.saveAndFlush(new Usuario(form.nome().trim(), email, encoder.encode(form.senha())));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            throw new EmailJaCadastradoException();   // dois cadastros ao mesmo tempo com o mesmo e-mail
+        }
     }
 }

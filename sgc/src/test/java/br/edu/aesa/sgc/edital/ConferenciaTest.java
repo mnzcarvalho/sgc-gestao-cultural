@@ -15,7 +15,15 @@ class ConferenciaTest {
     private static final LocalDate PRAZO = LocalDate.of(2027, 3, 1);
 
     private Documento doc(String tipo, LocalDate validade) {
-        return new Documento(null, null, tipo, tipo + ".pdf", "x-" + tipo, "application/pdf", 1, validade, LocalDateTime.now());
+        var categoria = new br.edu.aesa.sgc.catalogo.Opcao(tipo, br.edu.aesa.sgc.catalogo.TipoOpcao.CATEGORIA_DOC, null);
+        return new Documento(null, null, categoria, tipo + ".pdf", "x-" + tipo, "application/pdf", 1, validade, LocalDateTime.now());
+    }
+
+    @Test
+    void editalSemDocumentosExigidosNaoEstaPronto() {
+        var r = Conferencia.conferir(List.of(), PRAZO, List.of(doc("RG", null)));
+        assertTrue(r.itens().isEmpty());
+        assertFalse(r.pronto());
     }
 
     @Test

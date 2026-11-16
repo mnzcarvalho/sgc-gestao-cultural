@@ -30,6 +30,7 @@ public class AlertaService {
     public record Alerta(String tipo, String texto, String link, SituacaoPrazo situacao, LocalDate data) { }
 
     private static final int MAX_ALERTAS = 50;
+    static final int DIAS_DE_VENCIDOS = 90;
 
     private final UsuarioRepository usuarios;
     private final ParticipacaoRepository participacoes;
@@ -68,8 +69,9 @@ public class AlertaService {
 
         List<Alerta> alertas = new ArrayList<>();
 
-        for (Documento d : documentos.vencendoAte(idsProjetos, limite)) {
-            boolean veEste = idsGestor.contains(d.getProjeto().getId()) || d.getDono().getId().equals(usuarioId);
+        // documentos vencidos há mais de 90 dias deixam de alertar (senão alertariam para sempre)
+        for (Documento d : documentos.comValidadeEntre(idsProjetos, hoje.minusDays(DIAS_DE_VENCIDOS), limite)) {
+            boolean veEste = d.visivelPara(usuarioId, idsGestor.contains(d.getProjeto().getId()));
             if (veEste) {
                 alertas.add(new Alerta("Documento",
                         d.getTipo() + " de " + d.getDono().getNome() + " (" + d.getProjeto().getNome() + ") " + quando(d.getValidade(), hoje),

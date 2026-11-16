@@ -261,6 +261,21 @@ table.tabela {
 .entrada .botao { width: 100%; }
 .entrada .suave { margin-bottom: 0; }
 
+/* Texto só para leitores de tela */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Seções com título e botão lado a lado */
+.secao-titulo { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); flex-wrap: wrap; margin: var(--s-6) 0 var(--s-3); }
+.secao-titulo h2 { margin: 0; }
+.lista-simples { list-style: none; padding: 0; margin: 0; }
+.lista-simples li { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.lista-simples li:last-child { border-bottom: 0; }
+.lista-simples form.linha { flex: 1; }
+.dois-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--s-5); align-items: start; }
+.caixas { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-4); }
+.caixas label { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 400; font-size: 1rem; }
+.caixas input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+
 /* ---------- Movimento reduzido ---------- */
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }

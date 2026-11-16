@@ -9,8 +9,11 @@
         Para trocar o arquivo, exclua este documento e envie outro.
     </p>
     <form class="cartao" method="post" th:action="@{/documentos/{id}(id=${documento.id})}">
-        <div class="campo"><label for="tipo">Tipo</label>
-            <input id="tipo" type="text" name="tipo" maxlength="80" required th:value="${documento.tipo}"></div>
+        <div class="campo"><label for="categoriaId">Categoria</label>
+            <select id="categoriaId" name="categoriaId" required>
+                <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}"
+                        th:selected="${c.id == documento.categoria.id}">RG</option>
+            </select></div>
         <div class="campo"><label for="validade">Validade</label>
             <input id="validade" type="date" name="validade" th:value="${documento.validade}"></div>
         <div class="acoes">

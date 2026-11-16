@@ -14,14 +14,16 @@ public class Usuario {
     private Long id;
 
     @NotBlank
+    @Column(length = 120)
     private String nome;
 
     @Email
     @NotBlank
-    @Column(unique = true)
+    @Column(unique = true, length = 160)
     private String email;
 
     @NotBlank
+    @Column(length = 100)
     private String senhaHash;
 
     protected Usuario() {

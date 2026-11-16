@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 public class ProjetoController {
 
     private final ProjetoService service;
+    private final EquipeService equipe;
 
-    public ProjetoController(ProjetoService service) {
+    public ProjetoController(ProjetoService service, EquipeService equipe) {
         this.service = service;
+        this.equipe = equipe;
     }
 
     /** Lista só os projetos em que a pessoa logada participa. */
@@ -42,16 +44,24 @@ public class ProjetoController {
             model.addAttribute("titulo", "Novo projeto");
             return "projeto-form";
         }
-        Projeto projeto = service.criar(projetoForm, auth.getName());
-        return "redirect:/projetos/" + projeto.getId();
+        try {
+            Projeto projeto = service.criar(projetoForm, auth.getName());
+            return "redirect:/projetos/" + projeto.getId();
+        } catch (RegraDeNegocioException e) {
+            erros.rejectValue("prazoFinal", "prazo.passado", e.getMessage());
+            model.addAttribute("acao", "/projetos");
+            model.addAttribute("titulo", "Novo projeto");
+            return "projeto-form";
+        }
     }
 
     @GetMapping("/projetos/{id}")
     public String detalhe(@PathVariable Long id, Authentication auth, Model model) {
-        Projeto projeto = service.buscar(id, auth.getName());
-        model.addAttribute("projeto", projeto);
-        model.addAttribute("podeEditar", service.podeEditar(projeto, auth.getName()));
-        model.addAttribute("gestor", service.ehGestor(projeto, auth.getName()));
+        EquipeService.Painel painel = equipe.painel(id, auth.getName());
+        model.addAttribute("projeto", painel.projeto());
+        model.addAttribute("equipe", painel);
+        model.addAttribute("podeEditar", painel.podeEditar());
+        model.addAttribute("gestor", painel.gestor());
         return "projeto";
     }
 
@@ -75,7 +85,14 @@ public class ProjetoController {
             model.addAttribute("titulo", "Editar projeto");
             return "projeto-form";
         }
-        service.editar(id, projetoForm, auth.getName());
-        return "redirect:/projetos/" + id;
+        try {
+            service.editar(id, projetoForm, auth.getName());
+            return "redirect:/projetos/" + id;
+        } catch (RegraDeNegocioException e) {
+            erros.rejectValue("prazoFinal", "prazo.passado", e.getMessage());
+            model.addAttribute("acao", "/projetos/" + id);
+            model.addAttribute("titulo", "Editar projeto");
+            return "projeto-form";
+        }
     }
 }

@@ -38,6 +38,7 @@ class HistoricoWebTest {
     @Autowired ProjetoRepository projetos;
     @Autowired EventoRepository eventos;
     @Autowired HistoricoService historico;
+    @Autowired br.edu.aesa.sgc.catalogo.OpcaoRepository opcoes;
 
     Usuario ana, carla, eva;
     Projeto projeto;
@@ -127,7 +128,7 @@ class HistoricoWebTest {
     void envioDeDocumentoGeraEventoRestrito() throws Exception {
         mvc.perform(multipart("/projetos/" + projeto.getId() + "/documentos")
                 .file(new MockMultipartFile("arquivo", "rg.pdf", "application/pdf", "x".getBytes()))
-                .param("tipo", "RG").with(csrf()));
+                .param("categoriaId", br.edu.aesa.sgc.TestesApoio.categoria(opcoes, "RG").getId().toString()).with(csrf()));
 
         var evento = eventos.findAll().get(0);
         assertEquals("Carla enviou o documento \"RG\" de Carla", evento.getDescricao());

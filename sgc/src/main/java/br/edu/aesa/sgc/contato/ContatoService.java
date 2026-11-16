@@ -1,0 +1,87 @@
+package br.edu.aesa.sgc.contato;
+
+import br.edu.aesa.sgc.comum.Texto;
+import br.edu.aesa.sgc.documento.DocumentoRepository;
+import br.edu.aesa.sgc.projeto.Integrante;
+import br.edu.aesa.sgc.projeto.IntegranteRepository;
+import br.edu.aesa.sgc.projeto.ProjetoNaoEncontradoException;
+import br.edu.aesa.sgc.projeto.RegraDeNegocioException;
+import br.edu.aesa.sgc.usuario.Usuario;
+import br.edu.aesa.sgc.usuario.UsuarioRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * Agenda particular de pessoas (sem login). Cada pessoa logada só enxerga e mexe na própria agenda;
+ * para qualquer outra, o contato "não existe".
+ */
+@Service
+@Transactional
+public class ContatoService {
+
+    public record Item(Contato contato, long projetos, long documentos) { }
+
+    private final ContatoRepository contatos;
+    private final UsuarioRepository usuarios;
+    private final IntegranteRepository integrantes;
+    private final DocumentoRepository documentos;
+
+    public ContatoService(ContatoRepository contatos, UsuarioRepository usuarios,
+                          IntegranteRepository integrantes, DocumentoRepository documentos) {
+        this.contatos = contatos;
+        this.usuarios = usuarios;
+        this.integrantes = integrantes;
+        this.documentos = documentos;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Item> listar(String emailLogado) {
+        return contatos.daAgendaDe(usuario(emailLogado).getId()).stream()
+                .map(c -> new Item(c, integrantes.countByContatoId(c.getId()), documentos.countByDonoContatoId(c.getId())))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Contato buscar(Long contatoId, String emailLogado) {
+        Contato contato = contatos.findById(contatoId).orElseThrow(ProjetoNaoEncontradoException::new);
+        if (!contato.ehDe(usuario(emailLogado).getId())) {
+            throw new ProjetoNaoEncontradoException();
+        }
+        return contato;
+    }
+
+    public Contato criar(ContatoForm form, String emailLogado) {
+        Usuario eu = usuario(emailLogado);
+        return contatos.save(new Contato(eu, Texto.limpar(form.nome()), vazioParaNulo(form.email()),
+                vazioParaNulo(form.telefone()), vazioParaNulo(form.observacao())));
+    }
+
+    public void editar(Long contatoId, ContatoForm form, String emailLogado) {
+        buscar(contatoId, emailLogado).atualizar(Texto.limpar(form.nome()), vazioParaNulo(form.email()),
+                vazioParaNulo(form.telefone()), vazioParaNulo(form.observacao()));
+    }
+
+    /** Apaga o contato e o tira dos projetos, mas só se ele não tiver documentos (para ninguém perder arquivos sem querer). */
+    public void excluir(Long contatoId, String emailLogado) {
+        Contato contato = buscar(contatoId, emailLogado);
+        long docs = documentos.countByDonoContatoId(contatoId);
+        if (docs > 0) {
+            throw new RegraDeNegocioException(contato.getNome() + " tem " + docs
+                    + (docs == 1 ? " documento" : " documentos") + ". Exclua os documentos antes de apagar a pessoa.");
+        }
+        List<Integrante> naEquipe = integrantes.findByContatoId(contatoId);
+        integrantes.deleteAll(naEquipe);
+        contatos.delete(contato);
+    }
+
+    private Usuario usuario(String email) {
+        return usuarios.findByEmail(email).orElseThrow();
+    }
+
+    private static String vazioParaNulo(String texto) {
+        String limpo = Texto.limpar(texto);
+        return limpo.isEmpty() ? null : limpo;
+    }
+}

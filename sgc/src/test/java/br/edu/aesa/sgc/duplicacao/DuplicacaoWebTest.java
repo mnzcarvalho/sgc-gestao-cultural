@@ -39,6 +39,7 @@ class DuplicacaoWebTest {
     @Autowired ProjetoRepository projetos;
     @Autowired EditalRepository editais;
     @Autowired DocumentoRepository documentos;
+    @Autowired br.edu.aesa.sgc.catalogo.OpcaoRepository opcoes;
 
     Usuario ana, bruno, carla, eva;
     Projeto original;
@@ -55,7 +56,8 @@ class DuplicacaoWebTest {
         original.adicionarPessoa(carla, Papel.COLABORADOR);
         original = projetos.saveAndFlush(original);
         editais.saveAndFlush(new Edital(original, "Edital A", "Orgão", LocalDate.of(2027, 2, 2), "https://a.gov.br", List.of("RG", "CV")));
-        documentos.saveAndFlush(new Documento(original, carla, "RG", "rg.pdf", "arq-1", "application/pdf", 1, null, LocalDateTime.now()));
+        documentos.saveAndFlush(new Documento(original, br.edu.aesa.sgc.TestesApoio.integrante(original, carla),
+                br.edu.aesa.sgc.TestesApoio.categoria(opcoes, "RG"), "rg.pdf", "arq-1", "application/pdf", 1, null, LocalDateTime.now()));
     }
 
     private Projeto copiaDe(Usuario criador) {

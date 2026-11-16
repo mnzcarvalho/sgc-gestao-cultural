@@ -2,10 +2,14 @@ package br.edu.aesa.sgc.projeto;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 @Controller
 public class EquipeController {
@@ -34,6 +38,57 @@ public class EquipeController {
         try {
             equipe.removerPapel(id, participacaoId, auth.getName());
             flash.addFlashAttribute("msg", "Papel removido.");
+        } catch (RegraDeNegocioException e) {
+            flash.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/projetos/" + id;
+    }
+
+    /** Coloca na equipe uma pessoa da agenda particular (sem acesso ao sistema). */
+    @PostMapping("/projetos/{id}/equipe/agenda")
+    public String adicionarDaAgenda(@PathVariable Long id, @RequestParam(required = false) Long contatoId,
+                                    @RequestParam(required = false) List<Long> funcoes,
+                                    Authentication auth, RedirectAttributes flash) {
+        try {
+            equipe.adicionarContato(id, contatoId, funcoes, auth.getName());
+            flash.addFlashAttribute("msg", "Pessoa colocada na equipe.");
+        } catch (RegraDeNegocioException e) {
+            flash.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/projetos/" + id;
+    }
+
+    @PostMapping("/projetos/{id}/integrantes/{integranteId}/remover")
+    public String removerDaAgenda(@PathVariable Long id, @PathVariable Long integranteId,
+                                  Authentication auth, RedirectAttributes flash) {
+        try {
+            equipe.removerContato(id, integranteId, auth.getName());
+            flash.addFlashAttribute("msg", "Pessoa tirada da equipe.");
+        } catch (RegraDeNegocioException e) {
+            flash.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/projetos/" + id;
+    }
+
+    @GetMapping("/projetos/{id}/integrantes/{integranteId}/funcoes")
+    public String funcoes(@PathVariable Long id, @PathVariable Long integranteId, Authentication auth, Model model,
+                          RedirectAttributes flash) {
+        try {
+            model.addAttribute("painel", equipe.painelFuncoes(id, integranteId, auth.getName()));
+            return "integrante-funcoes";
+        } catch (RegraDeNegocioException e) {
+            flash.addFlashAttribute("erro", e.getMessage());
+            return "redirect:/projetos/" + id;
+        }
+    }
+
+    @PostMapping("/projetos/{id}/integrantes/{integranteId}/funcoes")
+    public String salvarFuncoes(@PathVariable Long id, @PathVariable Long integranteId,
+                                @RequestParam(required = false) List<Long> funcoes,
+                                Authentication auth, RedirectAttributes flash) {
+        try {
+            equipe.definirFuncoes(id, integranteId, funcoes, auth.getName());
+            flash.addFlashAttribute("msg", "Funções atualizadas.");
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }

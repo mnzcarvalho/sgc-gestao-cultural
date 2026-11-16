@@ -22,7 +22,8 @@
             <textarea id="documentosExigidos" th:field="*{documentosExigidos}" rows="6"
                       placeholder="RG&#10;Currículo&#10;Comprovante de residência"></textarea>
             <span class="suave">Use o mesmo nome do "tipo" dos documentos enviados para a conferência funcionar.</span>
-            <span class="erro" th:errors="*{documentosExigidos}"></span></div>
+            <span class="erro" th:errors="*{documentosExigidos}"></span>
+            <span class="erro" th:errors="*{linhasValidas}"></span></div>
         <div class="acoes">
             <button class="botao" type="submit">Salvar</button>
             <a class="botao sec" th:href="@{/projetos/{id}/editais(id=${projeto.id})}">Cancelar</a>

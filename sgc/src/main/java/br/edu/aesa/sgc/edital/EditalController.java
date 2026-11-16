@@ -1,5 +1,6 @@
 package br.edu.aesa.sgc.edital;
 
+import br.edu.aesa.sgc.projeto.RegraDeNegocioException;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -39,8 +40,15 @@ public class EditalController {
             preparar(model, "Novo edital", "/projetos/" + projetoId + "/editais", "/projetos/" + projetoId + "/editais");
             return "edital-form";
         }
-        Edital edital = service.criar(projetoId, editalForm, auth.getName());
-        return "redirect:/editais/" + edital.getId();
+        try {
+            Edital edital = service.criar(projetoId, editalForm, auth.getName());
+            return "redirect:/editais/" + edital.getId();
+        } catch (RegraDeNegocioException e) {
+            erros.rejectValue("prazoInscricao", "prazo.passado", e.getMessage());
+            model.addAttribute("projeto", service.projetoParaCadastro(projetoId, auth.getName()));
+            preparar(model, "Novo edital", "/projetos/" + projetoId + "/editais", "/projetos/" + projetoId + "/editais");
+            return "edital-form";
+        }
     }
 
     @GetMapping("/editais/{id}")
@@ -68,8 +76,15 @@ public class EditalController {
             preparar(model, "Editar edital", "/editais/" + id, "/editais/" + id);
             return "edital-form";
         }
-        service.editar(id, editalForm, auth.getName());
-        return "redirect:/editais/" + id;
+        try {
+            service.editar(id, editalForm, auth.getName());
+            return "redirect:/editais/" + id;
+        } catch (RegraDeNegocioException e) {
+            erros.rejectValue("prazoInscricao", "prazo.passado", e.getMessage());
+            model.addAttribute("projeto", service.editalParaEdicao(id, auth.getName()).getProjeto());
+            preparar(model, "Editar edital", "/editais/" + id, "/editais/" + id);
+            return "edital-form";
+        }
     }
 
     @PostMapping("/editais/{id}/excluir")

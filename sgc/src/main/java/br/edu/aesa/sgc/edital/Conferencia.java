@@ -34,8 +34,9 @@ public final class Conferencia {
     public record Item(String exigido, Situacao situacao, List<Documento> encontrados) { }
 
     public record Resultado(List<Item> itens) {
+        /** Pronto só quando há o que conferir e tudo está certo (edital sem exigências não está "pronto"). */
         public boolean pronto() {
-            return itens.stream().allMatch(i -> i.situacao() == Situacao.OK);
+            return !itens.isEmpty() && itens.stream().allMatch(i -> i.situacao() == Situacao.OK);
         }
 
         public long quantos(Situacao situacao) {
@@ -64,8 +65,6 @@ public final class Conferencia {
     }
 
     static String normalizar(String texto) {
-        String semAcento = Normalizer.normalize(texto == null ? "" : texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "");
-        return semAcento.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        return br.edu.aesa.sgc.comum.Texto.normalizar(texto);
     }
 }

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Funções', 'projetos', ~{::main})}">
+<body>
+<main>
+    <h1>Funções de <span th:text="${painel.integrante.nome}">Pessoa</span></h1>
+    <p class="subtitulo">No projeto <span th:text="${painel.projeto.nome}">Projeto</span>. Marque o que esta pessoa faz.</p>
+    <form class="cartao" method="post"
+          th:action="@{/projetos/{id}/integrantes/{iid}/funcoes(id=${painel.projeto.id}, iid=${painel.integrante.id})}">
+        <div class="caixas">
+            <label th:each="o : ${painel.opcoes}">
+                <input type="checkbox" name="funcoes" th:value="${o.id}" th:checked="${painel.escolhidas.contains(o.id)}">
+                <span th:text="${o.nome}">Função</span>
+            </label>
+        </div>
+        <p class="suave">Falta uma função? <a th:href="@{/pessoas}">Crie na página Pessoas</a>.</p>
+        <div class="acoes">
+            <button class="botao" type="submit">Salvar</button>
+            <a class="botao sec" th:href="@{/projetos/{id}(id=${painel.projeto.id})}">Cancelar</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

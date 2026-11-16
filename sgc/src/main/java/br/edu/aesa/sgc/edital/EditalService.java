@@ -62,6 +62,7 @@ public class EditalService {
 
     public Edital criar(Long projetoId, EditalForm form, String emailLogado) {
         Projeto projeto = gestorDe(projetoId, emailLogado);
+        prazoNaoPassado(form.prazoInscricao(), null);
         Edital salvo = editais.save(new Edital(projeto, form.nome().trim(), vazioParaNulo(form.orgao()),
                 form.prazoInscricao(), vazioParaNulo(form.link()), linhas(form.documentosExigidos())));
         historico.registrar(projeto, emailLogado, "cadastrou o edital \"" + salvo.getNome() + "\"", false);
@@ -83,14 +84,18 @@ public class EditalService {
         Projeto projeto = projetos.buscar(edital.getProjeto().getId(), emailLogado);
         Conferencia.Resultado conferencia = null;
         if (gestor(projeto, emailLogado)) {
+            Long eu = usuarios.findByEmail(emailLogado).orElseThrow().getId();
+            // só entram os documentos que quem está vendo pode ver (contatos de outras agendas ficam de fora)
             conferencia = Conferencia.conferir(edital.getDocumentosExigidos(), edital.getPrazoInscricao(),
-                    documentos.findByProjetoIdOrderByEnviadoEmDesc(projeto.getId()));
+                    documentos.findByProjetoIdOrderByEnviadoEmDesc(projeto.getId()).stream()
+                            .filter(d -> d.visivelPara(eu, true)).toList());
         }
         return new Detalhe(edital, SituacaoPrazo.de(edital.getPrazoInscricao(), LocalDate.now(relogio)), conferencia);
     }
 
     public Edital editar(Long editalId, EditalForm form, String emailLogado) {
         Edital edital = editalDeGestor(editalId, emailLogado);
+        prazoNaoPassado(form.prazoInscricao(), edital.getPrazoInscricao());
         edital.alterar(form.nome().trim(), vazioParaNulo(form.orgao()), form.prazoInscricao(),
                 vazioParaNulo(form.link()), linhas(form.documentosExigidos()));
         historico.registrar(edital.getProjeto(), emailLogado, "editou o edital \"" + edital.getNome() + "\"", false);
@@ -107,6 +112,13 @@ public class EditalService {
     @Transactional(readOnly = true)
     public Edital editalParaEdicao(Long editalId, String emailLogado) {
         return editalDeGestor(editalId, emailLogado);
+    }
+
+    /** Não aceita prazo que já passou. Ao editar, a data que já estava salva continua valendo. */
+    private void prazoNaoPassado(LocalDate novo, LocalDate atual) {
+        if (novo != null && !novo.equals(atual) && novo.isBefore(LocalDate.now(relogio))) {
+            throw new RegraDeNegocioException("O prazo de inscrição não pode ser uma data que já passou.");
+        }
     }
 
     private Edital editalDeGestor(Long editalId, String emailLogado) {

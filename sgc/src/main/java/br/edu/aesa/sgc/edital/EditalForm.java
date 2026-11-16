@@ -28,6 +28,13 @@ public record EditalForm(
         @Size(max = 4000, message = "A lista de documentos está grande demais.")
         String documentosExigidos) {
 
+    /** Cada linha vira um documento exigido, e cada um cabe em 160 caracteres. */
+    @jakarta.validation.constraints.AssertTrue(message = "Cada documento exigido pode ter no máximo 160 caracteres.")
+    public boolean isLinhasValidas() {
+        return documentosExigidos == null || java.util.Arrays.stream(documentosExigidos.split("\\R"))
+                .allMatch(l -> l.trim().length() <= 160);
+    }
+
     public static EditalForm vazio() {
         return new EditalForm("", "", null, "", "");
     }

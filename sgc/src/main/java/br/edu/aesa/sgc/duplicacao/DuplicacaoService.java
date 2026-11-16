@@ -3,6 +3,7 @@ package br.edu.aesa.sgc.duplicacao;
 import br.edu.aesa.sgc.edital.Edital;
 import br.edu.aesa.sgc.edital.EditalRepository;
 import br.edu.aesa.sgc.historico.HistoricoService;
+import br.edu.aesa.sgc.historico.Visibilidade;
 import br.edu.aesa.sgc.projeto.*;
 import br.edu.aesa.sgc.usuario.Usuario;
 import br.edu.aesa.sgc.usuario.UsuarioRepository;
@@ -14,6 +15,8 @@ import java.util.ArrayList;
 /**
  * Cria um projeto novo a partir de um existente. Quem duplica vira o CRIADOR da cópia (o criador antigo, se for
  * outra pessoa, entra como GERENTE). Documentos nunca são copiados, porque são arquivos pessoais.
+ * Ao copiar a equipe, as pessoas com login levam o papel e as funções; das pessoas da agenda particular,
+ * só vão as de quem está duplicando (as agendas dos outros continuam privadas).
  * Só gestores (criador e gerente) podem duplicar.
  */
 @Service
@@ -57,6 +60,8 @@ public class DuplicacaoService {
 
         Projeto copia = new Projeto(nome, original.getDescricao(), null);
         copia.adicionarPessoa(eu, Papel.CRIADOR);
+        copia.integranteDoUsuario(eu.getId()).ifPresent(novo ->
+                original.integranteDoUsuario(eu.getId()).ifPresent(antigo -> novo.definirFuncoes(antigo.getFuncoes())));
 
         if (copiarEquipe) {
             for (Participacao pa : original.getParticipacoes()) {
@@ -70,10 +75,20 @@ public class DuplicacaoService {
                     // a pessoa já entrou com esse papel (ex.: era criadora e gerente ao mesmo tempo)
                 }
             }
+            for (Integrante antigo : original.getIntegrantes()) {
+                if (antigo.getContato() != null) {
+                    if (antigo.ehContatoDe(eu.getId())) {
+                        copia.adicionarContato(antigo.getContato()).definirFuncoes(antigo.getFuncoes());
+                    }
+                } else if (!antigo.ehUsuario(eu.getId())) {
+                    copia.integranteDoUsuario(antigo.getUsuario().getId())
+                            .ifPresent(novo -> novo.definirFuncoes(antigo.getFuncoes()));
+                }
+            }
         }
         copia = projetoRepository.save(copia);
-        historico.registrar(copia, emailLogado, "criou este projeto a partir de \"" + original.getNome() + "\"", false);
-        historico.registrar(original, emailLogado, "duplicou o projeto como \"" + copia.getNome() + "\"", false);
+        historico.registrar(copia, emailLogado, "criou este projeto a partir de \"" + original.getNome() + "\"", Visibilidade.TODOS);
+        historico.registrar(original, emailLogado, "duplicou o projeto como \"" + copia.getNome() + "\"", Visibilidade.TODOS);
 
         if (copiarEditais) {
             for (Edital e : editais.findByProjetoIdOrderByPrazoInscricaoAsc(original.getId())) {

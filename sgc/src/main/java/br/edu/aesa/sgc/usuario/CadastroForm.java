@@ -7,13 +7,15 @@ import jakarta.validation.constraints.Size;
 /** Dados digitados na tela de cadastro. */
 public record CadastroForm(
         @NotBlank(message = "Informe seu nome.")
+        @Size(max = 120, message = "O nome pode ter no máximo 120 caracteres.")
         String nome,
 
         @NotBlank(message = "Informe seu e-mail.")
         @Email(message = "E-mail inválido.")
+        @Size(max = 160, message = "O e-mail pode ter no máximo 160 caracteres.")
         String email,
 
         @NotBlank(message = "Informe uma senha.")
-        @Size(min = 6, message = "A senha precisa ter pelo menos 6 caracteres.")
+        @Size(min = 6, max = 72, message = "A senha precisa ter de 6 a 72 caracteres.")
         String senha) {
 }

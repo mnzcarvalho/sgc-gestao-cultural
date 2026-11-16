@@ -16,15 +16,19 @@ public class ProjetoService {
     private final ProjetoRepository projetos;
     private final UsuarioRepository usuarios;
     private final HistoricoService historico;
+    private final java.time.Clock relogio;
 
-    public ProjetoService(ProjetoRepository projetos, UsuarioRepository usuarios, HistoricoService historico) {
+    public ProjetoService(ProjetoRepository projetos, UsuarioRepository usuarios, HistoricoService historico,
+                          java.time.Clock relogio) {
         this.projetos = projetos;
         this.usuarios = usuarios;
         this.historico = historico;
+        this.relogio = relogio;
     }
 
     /** Quem cria o projeto vira o CRIADOR dele. */
     public Projeto criar(ProjetoForm form, String emailLogado) {
+        prazoNaoPassado(form.prazoFinal(), null);
         Usuario usuario = usuario(emailLogado);
         Projeto projeto = new Projeto(form.nome().trim(), textoOuNulo(form.descricao()), form.prazoFinal());
         projeto.adicionarPessoa(usuario, Papel.CRIADOR);
@@ -50,6 +54,11 @@ public class ProjetoService {
         return projeto.temPapel(usuario(emailLogado).getId(), Papel.CRIADOR);
     }
 
+    /** Grava já as mudanças pendentes do projeto, para que um erro do banco apareça aqui e possa ser tratado. */
+    public void salvarAgora(Projeto projeto) {
+        projetos.flush();
+    }
+
     @Transactional(readOnly = true)
     public boolean ehGestor(Projeto projeto, String emailLogado) {
         return projeto.ehGestor(usuario(emailLogado).getId());
@@ -61,9 +70,17 @@ public class ProjetoService {
         if (!podeEditar(projeto, emailLogado)) {
             throw new SemPermissaoException("Só o criador do projeto pode editá-lo.");
         }
+        prazoNaoPassado(form.prazoFinal(), projeto.getPrazoFinal());
         projeto.editar(form.nome().trim(), textoOuNulo(form.descricao()), form.prazoFinal());
         historico.registrar(projeto, emailLogado, "editou as informações do projeto", false);
         return projeto;
+    }
+
+    /** Não aceita prazo que já passou. Ao editar, a data que já estava salva continua valendo (projetos antigos). */
+    private void prazoNaoPassado(java.time.LocalDate novo, java.time.LocalDate atual) {
+        if (novo != null && !novo.equals(atual) && novo.isBefore(java.time.LocalDate.now(relogio))) {
+            throw new RegraDeNegocioException("O prazo final não pode ser uma data que já passou.");
+        }
     }
 
     private Usuario usuario(String email) {

@@ -37,6 +37,7 @@
     <!-- Gestores: conferência com os documentos enviados -->
     <div th:if="${gestor and detalhe.conferencia != null and !#lists.isEmpty(detalhe.conferencia.itens)}">
         <p class="msg" th:if="${detalhe.conferencia.pronto}">Tudo certo: todos os documentos exigidos foram enviados e valem até o prazo.</p>
+        <p class="suave" th:unless="${detalhe.conferencia.pronto}">A conferência considera só os documentos que você pode ver.</p>
         <table class="tabela">
             <tr><th>Documento exigido</th><th>Situação</th><th>Enviado por</th></tr>
             <tr th:each="i : ${detalhe.conferencia.itens}">

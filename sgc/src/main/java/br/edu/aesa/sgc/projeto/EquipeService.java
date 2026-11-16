@@ -1,29 +1,103 @@
 package br.edu.aesa.sgc.projeto;
 
+import br.edu.aesa.sgc.catalogo.CatalogoService;
+import br.edu.aesa.sgc.catalogo.Opcao;
+import br.edu.aesa.sgc.catalogo.TipoOpcao;
+import br.edu.aesa.sgc.contato.Contato;
+import br.edu.aesa.sgc.contato.ContatoRepository;
+import br.edu.aesa.sgc.documento.DocumentoRepository;
 import br.edu.aesa.sgc.historico.HistoricoService;
+import br.edu.aesa.sgc.historico.Visibilidade;
 import br.edu.aesa.sgc.usuario.Usuario;
 import br.edu.aesa.sgc.usuario.UsuarioRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Gerencia quem participa do projeto e com qual papel. Só o CRIADOR mexe na equipe. */
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * A equipe do projeto. Há dois jeitos de ter alguém na equipe:
+ * - pessoa com login, adicionada pelo e-mail (só o CRIADOR faz isso), que ganha um papel de permissão;
+ * - pessoa da agenda particular de um gestor: não tem acesso ao sistema e só quem a cadastrou a vê.
+ */
 @Service
 @Transactional
 public class EquipeService {
 
+    public record Linha(Integrante integrante, List<Participacao> papeis, boolean podeMexer) {
+        public boolean semAcesso() {
+            return integrante.temLogin() && papeis.isEmpty();
+        }
+    }
+
+    public record Painel(Projeto projeto, List<Linha> linhas, boolean podeEditar, boolean gestor,
+                         List<Contato> agendaDisponivel) { }
+
+    public record PainelFuncoes(Projeto projeto, Integrante integrante, List<Opcao> opcoes, Set<Long> escolhidas) { }
+
     private final ProjetoService projetos;
     private final UsuarioRepository usuarios;
     private final HistoricoService historico;
+    private final IntegranteRepository integrantes;
+    private final ContatoRepository contatos;
+    private final CatalogoService catalogo;
+    private final DocumentoRepository documentos;
 
-    public EquipeService(ProjetoService projetos, UsuarioRepository usuarios, HistoricoService historico) {
+    public EquipeService(ProjetoService projetos, UsuarioRepository usuarios, HistoricoService historico,
+                         IntegranteRepository integrantes, ContatoRepository contatos, CatalogoService catalogo,
+                         DocumentoRepository documentos) {
         this.projetos = projetos;
         this.usuarios = usuarios;
         this.historico = historico;
+        this.integrantes = integrantes;
+        this.contatos = contatos;
+        this.catalogo = catalogo;
+        this.documentos = documentos;
     }
 
-    /** Adiciona uma pessoa JÁ cadastrada (pelo e-mail) ao projeto. */
+    // ---------- tela ----------
+
+    @Transactional(readOnly = true)
+    public Painel painel(Long projetoId, String emailLogado) {
+        Projeto projeto = projetos.buscar(projetoId, emailLogado);
+        Long eu = usuario(emailLogado).getId();
+        boolean criador = projeto.temPapel(eu, Papel.CRIADOR);
+        boolean gestor = projeto.ehGestor(eu);
+
+        List<Linha> linhas = integrantes.doProjeto(projetoId).stream()
+                .filter(i -> i.temLogin() || i.ehContatoDe(eu))
+                .map(i -> new Linha(i,
+                        i.temLogin() ? projeto.getParticipacoes().stream()
+                                .filter(p -> p.getUsuario().getId().equals(i.getUsuario().getId())).toList() : List.of(),
+                        criador || (gestor && i.ehContatoDe(eu))))
+                .toList();
+
+        Set<Long> jaNaEquipe = projeto.getIntegrantes().stream()
+                .filter(i -> i.getContato() != null).map(i -> i.getContato().getId()).collect(Collectors.toSet());
+        List<Contato> agenda = gestor
+                ? contatos.daAgendaDe(eu).stream().filter(c -> !jaNaEquipe.contains(c.getId())).toList()
+                : List.of();
+        return new Painel(projeto, linhas, criador, gestor, agenda);
+    }
+
+    @Transactional(readOnly = true)
+    public PainelFuncoes painelFuncoes(Long projetoId, Long integranteId, String emailLogado) {
+        Projeto projeto = projetos.buscar(projetoId, emailLogado);
+        Long eu = usuario(emailLogado).getId();
+        Integrante alvo = integranteEditavel(projeto, integranteId, eu);
+        Set<Long> escolhidas = alvo.getFuncoes().stream().map(Opcao::getId).collect(Collectors.toSet());
+        return new PainelFuncoes(projeto, alvo, catalogo.disponiveisNoProjeto(TipoOpcao.FUNCAO, projeto, eu), escolhidas);
+    }
+
+    // ---------- pessoas com login ----------
+
+    /** Adiciona uma pessoa JÁ cadastrada (pelo e-mail) ao projeto, com um papel de permissão. */
     public void adicionar(Long projetoId, String emailPessoa, Papel papel, String emailLogado) {
-        Projeto projeto = projetoEditavel(projetoId, emailLogado);
+        Projeto projeto = criadorDe(projetoId, emailLogado);
         if (papel == null || papel == Papel.CRIADOR) {
             throw new RegraDeNegocioException("Escolha o papel Gerente ou Colaborador.");
         }
@@ -32,21 +106,101 @@ public class EquipeService {
                 .orElseThrow(() -> new RegraDeNegocioException("Não existe pessoa cadastrada com este e-mail."));
         projeto.adicionarPessoa(pessoa, papel);
         historico.registrar(projeto, emailLogado, "adicionou " + pessoa.getNome() + " como " + papel, false);
+        salvarComSeguranca(projeto);
     }
 
     public void removerPapel(Long projetoId, Long participacaoId, String emailLogado) {
-        Projeto projeto = projetoEditavel(projetoId, emailLogado);
+        Projeto projeto = criadorDe(projetoId, emailLogado);
         Participacao alvo = projeto.getParticipacoes().stream()
                 .filter(p -> participacaoId.equals(p.getId())).findFirst().orElse(null);
         projeto.removerParticipacao(participacaoId);
         historico.registrar(projeto, emailLogado, "removeu o papel " + alvo.getPapel() + " de " + alvo.getUsuario().getNome(), false);
     }
 
-    private Projeto projetoEditavel(Long projetoId, String emailLogado) {
+    // ---------- pessoas da agenda particular (sem login) ----------
+
+    /** Coloca uma pessoa da própria agenda na equipe. Ela não ganha acesso: só aparece para quem a cadastrou. */
+    public void adicionarContato(Long projetoId, Long contatoId, Collection<Long> funcoesIds, String emailLogado) {
+        Projeto projeto = gestorDe(projetoId, emailLogado);
+        Long eu = usuario(emailLogado).getId();
+        Contato contato = contatos.findById(contatoId == null ? -1L : contatoId)
+                .filter(c -> c.ehDe(eu))
+                .orElseThrow(() -> new RegraDeNegocioException("Pessoa não encontrada na sua agenda."));
+        Integrante novo = projeto.adicionarContato(contato);
+        novo.definirFuncoes(catalogo.escolher(TipoOpcao.FUNCAO, projeto, eu, funcoesIds));
+        historico.registrar(projeto, emailLogado, "colocou " + contato.getNome() + " (da própria agenda) na equipe", Visibilidade.AUTOR);
+    }
+
+    public void removerContato(Long projetoId, Long integranteId, String emailLogado) {
+        Projeto projeto = gestorDe(projetoId, emailLogado);
+        Long eu = usuario(emailLogado).getId();
+        Integrante alvo = projeto.integrante(integranteId).filter(i -> i.ehContatoDe(eu))
+                .orElseThrow(() -> new RegraDeNegocioException("Esta pessoa não está na sua agenda deste projeto."));
+        long docs = documentos.countByDonoId(alvo.getId());
+        if (docs > 0) {
+            throw new RegraDeNegocioException(alvo.getNome() + " tem " + docs
+                    + (docs == 1 ? " documento" : " documentos") + " neste projeto. Exclua os documentos antes.");
+        }
+        projeto.removerContato(integranteId);
+        historico.registrar(projeto, emailLogado, "tirou " + alvo.getNome() + " da equipe", Visibilidade.AUTOR);
+    }
+
+    // ---------- funções (valem para os dois tipos de pessoa) ----------
+
+    public void definirFuncoes(Long projetoId, Long integranteId, Collection<Long> funcoesIds, String emailLogado) {
+        Projeto projeto = projetos.buscar(projetoId, emailLogado);
+        Long eu = usuario(emailLogado).getId();
+        Integrante alvo = integranteEditavel(projeto, integranteId, eu);
+        alvo.definirFuncoes(catalogo.escolher(TipoOpcao.FUNCAO, projeto, eu, funcoesIds));
+        String nomes = alvo.getFuncoes().isEmpty() ? "nenhuma função"
+                : alvo.getFuncoes().stream().map(Opcao::getNome).sorted().collect(Collectors.joining(", "));
+        historico.registrar(projeto, emailLogado, "definiu as funções de " + alvo.getNome() + ": " + nomes,
+                alvo.getContato() != null ? Visibilidade.AUTOR : Visibilidade.TODOS);
+    }
+
+    // ---------- regras de quem pode ----------
+
+    /** Quem mexe nas funções: o criador (de qualquer pessoa visível a ele) ou o gestor dono do contato. */
+    private Integrante integranteEditavel(Projeto projeto, Long integranteId, Long eu) {
+        Integrante alvo = projeto.integrante(integranteId)
+                .orElseThrow(() -> new RegraDeNegocioException("Esta pessoa não está neste projeto."));
+        boolean contatoDeOutro = alvo.getContato() != null && !alvo.ehContatoDe(eu);
+        if (contatoDeOutro) {
+            throw new RegraDeNegocioException("Esta pessoa não está neste projeto.");
+        }
+        boolean pode = projeto.temPapel(eu, Papel.CRIADOR) || (alvo.ehContatoDe(eu) && projeto.ehGestor(eu));
+        if (!pode) {
+            throw new SemPermissaoException("Você não pode mudar as funções desta pessoa.");
+        }
+        return alvo;
+    }
+
+    private Projeto criadorDe(Long projetoId, String emailLogado) {
         Projeto projeto = projetos.buscar(projetoId, emailLogado);
         if (!projetos.podeEditar(projeto, emailLogado)) {
             throw new SemPermissaoException("Só o criador do projeto pode mexer na equipe.");
         }
         return projeto;
+    }
+
+    private Projeto gestorDe(Long projetoId, String emailLogado) {
+        Projeto projeto = projetos.buscar(projetoId, emailLogado);
+        if (!projetos.ehGestor(projeto, emailLogado)) {
+            throw new SemPermissaoException("Só o criador e os gerentes podem montar a equipe.");
+        }
+        return projeto;
+    }
+
+    /** Duas pessoas clicando ao mesmo tempo viram uma mensagem amigável em vez de erro 500. */
+    private void salvarComSeguranca(Projeto projeto) {
+        try {
+            projetos.salvarAgora(projeto);
+        } catch (DataIntegrityViolationException e) {
+            throw new RegraDeNegocioException("Esta pessoa já tem este papel no projeto.");
+        }
+    }
+
+    private Usuario usuario(String email) {
+        return usuarios.findByEmail(email).orElseThrow();
     }
 }

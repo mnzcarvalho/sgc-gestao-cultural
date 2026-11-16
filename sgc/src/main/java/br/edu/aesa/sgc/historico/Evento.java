@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 @Table(name = "eventos")
 public class Evento {
 
+    static final int TAMANHO_DESCRICAO = 400;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -23,26 +25,26 @@ public class Evento {
     @JoinColumn(name = "autor_id")
     private Usuario autor;
 
-    @Column(nullable = false, length = 400)
+    @Column(nullable = false, length = TAMANHO_DESCRICAO)
     private String descricao;
 
     @Column(nullable = false)
     private LocalDateTime quando;
 
-    /** Eventos restritos (ex.: sobre documentos pessoais) só aparecem para gestores e para o próprio autor. */
-    @Column(nullable = false)
-    private boolean restrito;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Visibilidade visibilidade;
 
     protected Evento() {
         // exigido pelo JPA
     }
 
-    public Evento(Projeto projeto, Usuario autor, String descricao, LocalDateTime quando, boolean restrito) {
+    public Evento(Projeto projeto, Usuario autor, String descricao, LocalDateTime quando, Visibilidade visibilidade) {
         this.projeto = projeto;
         this.autor = autor;
-        this.descricao = descricao.length() > 400 ? descricao.substring(0, 400) : descricao;
+        this.descricao = descricao.length() > TAMANHO_DESCRICAO ? descricao.substring(0, TAMANHO_DESCRICAO) : descricao;
         this.quando = quando;
-        this.restrito = restrito;
+        this.visibilidade = visibilidade;
     }
 
     public Long getId() { return id; }
@@ -50,5 +52,6 @@ public class Evento {
     public Usuario getAutor() { return autor; }
     public String getDescricao() { return descricao; }
     public LocalDateTime getQuando() { return quando; }
-    public boolean isRestrito() { return restrito; }
+    public Visibilidade getVisibilidade() { return visibilidade; }
+    public boolean isRestrito() { return visibilidade != Visibilidade.TODOS; }
 }

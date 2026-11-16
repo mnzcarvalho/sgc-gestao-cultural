@@ -42,9 +42,15 @@ public class HistoricoService {
      * Participa da transação de quem chamou: se a ação falhar, o registro também some.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void registrar(Projeto projeto, String emailAutor, String acao, boolean restrito) {
+    public void registrar(Projeto projeto, String emailAutor, String acao, Visibilidade visibilidade) {
         Usuario autor = usuarios.findByEmail(emailAutor).orElseThrow();
-        eventos.save(new Evento(projeto, autor, autor.getNome() + " " + acao, LocalDateTime.now(relogio), restrito));
+        eventos.save(new Evento(projeto, autor, autor.getNome() + " " + acao, LocalDateTime.now(relogio), visibilidade));
+    }
+
+    /** Atalho: restrito = só gestores e o autor; senão toda a equipe. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrar(Projeto projeto, String emailAutor, String acao, boolean restrito) {
+        registrar(projeto, emailAutor, acao, restrito ? Visibilidade.GESTORES : Visibilidade.TODOS);
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +68,7 @@ public class HistoricoService {
             return List.of();
         }
         gestor.add(-1L); // evita lista vazia na consulta
-        return eventos.visiveis(todos, gestor, eu.getId(), PageRequest.of(0, LIMITE));
+        return eventos.visiveis(todos, gestor, eu.getId(), Visibilidade.TODOS, Visibilidade.GESTORES,
+                PageRequest.of(0, LIMITE));
     }
 }

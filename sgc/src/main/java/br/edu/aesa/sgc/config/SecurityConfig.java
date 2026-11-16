@@ -24,7 +24,8 @@ public class SecurityConfig {
     /** Ensina o Spring a achar o usuário pelo e-mail ao fazer login. */
     @Bean
     UserDetailsService userDetailsService(UsuarioRepository repository) {
-        return email -> repository.findByEmail(email)
+        // o cadastro guarda o e-mail em minúsculas; quem digita "Ana@Gmail.com" no celular também deve entrar
+        return email -> repository.findByEmail(email == null ? "" : email.trim().toLowerCase())
                 .map(u -> new User(u.getEmail(), u.getSenhaHash(), List.of()))
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
     }
