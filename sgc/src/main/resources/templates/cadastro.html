@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>SGC - Cadastro</title>
+</head>
+<body>
+    <h1>Criar conta</h1>
+    <form th:action="@{/cadastro}" th:object="${cadastroForm}" method="post">
+        <p>
+            <label>Nome <input type="text" th:field="*{nome}"></label>
+            <span th:errors="*{nome}"></span>
+        </p>
+        <p>
+            <label>E-mail <input type="email" th:field="*{email}"></label>
+            <span th:errors="*{email}"></span>
+        </p>
+        <p>
+            <label>Senha <input type="password" name="senha"></label>
+            <span th:errors="*{senha}"></span>
+        </p>
+        <button type="submit">Cadastrar</button>
+    </form>
+    <p>Já tem conta? <a th:href="@{/login}">Entrar</a></p>
+</body>
+</html>

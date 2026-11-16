@@ -1,0 +1,42 @@
+package br.edu.aesa.sgc.config;
+
+import br.edu.aesa.sgc.usuario.UsuarioRepository;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+import java.util.List;
+
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    /** Ensina o Spring a achar o usuário pelo e-mail ao fazer login. */
+    @Bean
+    UserDetailsService userDetailsService(UsuarioRepository repository) {
+        return email -> repository.findByEmail(email)
+                .map(u -> new User(u.getEmail(), u.getSenhaHash(), List.of()))
+                .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
+    }
+
+    @Bean
+    SecurityFilterChain filtros(HttpSecurity http) throws Exception {
+        http
+            .authorizeHttpRequests(a -> a
+                .requestMatchers("/login", "/cadastro").permitAll()
+                .anyRequest().authenticated())
+            .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/", true))
+            .logout(l -> l.logoutSuccessUrl("/login?logout"));
+        return http.build();
+    }
+}

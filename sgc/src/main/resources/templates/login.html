@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>SGC - Entrar</title>
+</head>
+<body>
+    <h1>Entrar no SGC</h1>
+    <p th:if="${param.error}">E-mail ou senha incorretos.</p>
+    <p th:if="${param.logout}">Você saiu do sistema.</p>
+    <p th:if="${param.cadastrado}">Conta criada! Entre com seu e-mail e senha.</p>
+    <form th:action="@{/login}" method="post">
+        <p><label>E-mail <input type="email" name="username" required></label></p>
+        <p><label>Senha <input type="password" name="password" required></label></p>
+        <button type="submit">Entrar</button>
+    </form>
+    <p>Ainda não tem conta? <a th:href="@{/cadastro}">Cadastre-se</a></p>
+</body>
+</html>

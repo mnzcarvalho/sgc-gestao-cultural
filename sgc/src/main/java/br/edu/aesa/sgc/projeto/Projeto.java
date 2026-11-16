@@ -1,0 +1,66 @@
+package br.edu.aesa.sgc.projeto;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "projetos")
+public class Projeto {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank
+    private String nome;
+
+    private String descricao;
+
+    private LocalDate prazoFinal;
+
+    @OneToMany(mappedBy = "projeto", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Participacao> participacoes = new ArrayList<>();
+
+    protected Projeto() {
+        // exigido pelo JPA
+    }
+
+    public Projeto(String nome, String descricao, LocalDate prazoFinal) {
+        this.nome = nome;
+        this.descricao = descricao;
+        this.prazoFinal = prazoFinal;
+    }
+
+    public Long getId() { return id; }
+    public String getNome() { return nome; }
+    public String getDescricao() { return descricao; }
+    public LocalDate getPrazoFinal() { return prazoFinal; }
+    public List<Participacao> getParticipacoes() { return participacoes; }
+
+    public void editar(String nome, String descricao, LocalDate prazoFinal) {
+        this.nome = nome;
+        this.descricao = descricao;
+        this.prazoFinal = prazoFinal;
+    }
+
+    public boolean temPapel(Long usuarioId, Papel papel) {
+        return participacoes.stream()
+                .anyMatch(p -> p.getUsuario().getId().equals(usuarioId) && p.getPapel() == papel);
+    }
+
+    /** Adiciona uma pessoa ao projeto com um papel. A mesma pessoa pode ter papéis diferentes. */
+    public Participacao adicionarPessoa(br.edu.aesa.sgc.usuario.Usuario usuario, Papel papel) {
+        boolean jaExiste = participacoes.stream()
+                .anyMatch(p -> p.getUsuario().equals(usuario) && p.getPapel() == papel);
+        if (jaExiste) {
+            throw new IllegalArgumentException("Esta pessoa já tem este papel no projeto.");
+        }
+        Participacao participacao = new Participacao(this, usuario, papel);
+        participacoes.add(participacao);
+        return participacao;
+    }
+}

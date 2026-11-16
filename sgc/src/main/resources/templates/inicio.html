@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>SGC - Meus projetos</title>
+</head>
+<body>
+    <h1>Olá, <span th:text="${email}">e-mail</span></h1>
+    <h2>Meus projetos</h2>
+    <p th:if="${#lists.isEmpty(projetos)}">Você ainda não participa de nenhum projeto.</p>
+    <ul>
+        <li th:each="p : ${projetos}">
+            <a th:href="@{/projetos/{id}(id=${p.id})}" th:text="${p.nome}">Projeto</a>
+            <span th:if="${p.prazoFinal != null}" th:text="'(prazo: ' + ${#temporals.format(p.prazoFinal, 'dd/MM/yyyy')} + ')'"></span>
+        </li>
+    </ul>
+    <p><a th:href="@{/projetos/novo}">Novo projeto</a></p>
+    <form th:action="@{/logout}" method="post"><button type="submit">Sair</button></form>
+</body>
+</html>

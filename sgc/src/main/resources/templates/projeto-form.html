@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>SGC - Projeto</title>
+</head>
+<body>
+    <h1 th:text="${titulo}">Projeto</h1>
+    <form th:action="@{${acao}}" th:object="${projetoForm}" method="post">
+        <p>
+            <label>Nome <input type="text" th:field="*{nome}"></label>
+            <span th:errors="*{nome}"></span>
+        </p>
+        <p>
+            <label>Descrição <textarea th:field="*{descricao}" rows="4" cols="40"></textarea></label>
+            <span th:errors="*{descricao}"></span>
+        </p>
+        <p>
+            <label>Prazo final <input type="date" th:field="*{prazoFinal}"></label>
+            <span th:errors="*{prazoFinal}"></span>
+        </p>
+        <button type="submit">Salvar</button>
+    </form>
+    <p><a th:href="@{/}">Voltar</a></p>
+</body>
+</html>

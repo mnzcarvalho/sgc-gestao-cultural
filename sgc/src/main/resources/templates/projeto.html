@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>SGC - Projeto</title>
+</head>
+<body>
+    <h1 th:text="${projeto.nome}">Nome do projeto</h1>
+    <p th:text="${projeto.descricao}" th:if="${projeto.descricao != null}">Descrição</p>
+    <p th:if="${projeto.prazoFinal != null}">
+        Prazo final: <span th:text="${#temporals.format(projeto.prazoFinal, 'dd/MM/yyyy')}">01/01/2027</span>
+    </p>
+
+    <h2>Equipe</h2>
+    <ul>
+        <li th:each="pa : ${projeto.participacoes}" th:text="${pa.usuario.nome} + ' - ' + ${pa.papel}">Pessoa - PAPEL</li>
+    </ul>
+
+    <p th:if="${podeEditar}"><a th:href="@{/projetos/{id}/editar(id=${projeto.id})}">Editar projeto</a></p>
+    <p><a th:href="@{/}">Voltar</a></p>
+</body>
+</html>
