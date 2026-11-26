@@ -56,7 +56,7 @@ Regra de ouro (SaaS): quem não participa de um projeto recebe 404 em tudo que �
 - Testes: `cd sgc` e `mvn test` (usam H2 em memória, não precisam do PostgreSQL).
 - Sistema: `cd sgc` e `mvn spring-boot:run`, depois abrir http://localhost:8080.
 
-**Decisões tomadas pelo Claude (podem ser mudadas):** editais pertencem a um projeto (não há catálogo global); só Criador/Gerente cuidam de editais e documentos de todos; só o Criador mexe na equipe; a conferência usa o prazo do edital como data de referência da validade do documento; histórico guarda os 100 mais recentes na tela. Telas simples (HTML + CSS próprio, sem JavaScript).
+**Decisões tomadas pelo Claude (podem ser mudadas):** editais pertencem a um projeto (não há catálogo global); só Criador/Gerente cuidam de editais e documentos de todos; só o Criador mexe na equipe; a conferência usa o prazo do edital como data de referência da validade do documento; histórico guarda os 100 mais recentes na tela. Telas em HTML + CSS próprio; um script pequeno (static/js/sgc.js, sem bibliotecas) melhora arrastar, filtros e cópia, mas tudo funciona sem ele.
 
 **Falta / ideias para depois da v1:** relatório técnico completo (DDE, ERS, DEM, DEI, documentação técnica, manual, referências, apêndice), wireframes/mockups, migrações de banco (hoje `ddl-auto=update`), medir o requisito de resposta < 0,5 s, e-mail de alertas.
 
@@ -70,3 +70,14 @@ Fonte Arial ou Times 12; espaçamento 1,5; margens 3 cm (superior e esquerda) e 
 1. Para cada requisito: especificar no relatório (ERS), modelar se preciso (DEM), implementar com teste, e atualizar o relatório.
 2. Não invente dados nem fontes na justificativa: use fontes reais e marque o que precisa ser confirmado.
 3. Ao terminar cada fatia, diga em poucas linhas o que mudou e como o Eduardo pode testar.
+
+
+## Novembro de 2026: features novas (branch features-projeto-editais)
+
+- **Tarefas** (`tarefa/`): quadro por projeto, posição gravada ao arrastar (`POST /tarefas/{id}/mover` com cabeçalho `X-SGC-Script` responde 204). Toda a equipe com login move; editar/excluir só autor ou gestor. Responsável pode ser contato da agenda (só o dono vê o nome).
+- **Ordem da equipe**: `Integrante.posicao`; gestores reordenam; contatos de agendas alheias ficam no lugar.
+- **Editais de PE** (`editalpe/`): busca na API pública do Mapas Culturais (`/api/opportunity/find`) a cada 6 h (`sgc.editais-pe.intervalo-horas`) e 20 s após subir; `sgc.editais-pe.ativo=false` desliga (os testes fazem isso). Prosas não é consultado: o robots.txt proíbe robôs. Mecanismo/abrangência/município são deduzidos do texto (`Classificacao`). `hasEndDate=false` ou fim em 2100+ = fluxo contínuo.
+- **Acompanhamento do edital**: `Edital.status`, `proximaEtapa`, `proximaData`; prazo de inscrição para de alertar depois de inscrito. Kits de habilitação em `KitsHabilitacao` usam os nomes das categorias padrão (o `CatalogoInicial` agora cria as que faltam por nome).
+- **Orçamento** (`orcamento/`): itens por etapa, valores em BigDecimal lidos no formato brasileiro, teto no `Projeto.limiteOrcamento`, CSV com BOM e `;`. Duplicar copia.
+- **Ficha técnica**: mini currículo e portfólio em `Usuario` e `Contato`.
+- Pesquisa de referência (Prosas, Mapas Culturais, modelos PNAB): próximas features sugeridas são plano de trabalho/metas, relatório de objeto com evidências, execução financeira (despesas x orçado) e modelos de declarações.

@@ -12,6 +12,12 @@ Trabalho acadêmico da AESA-CESA (Análise e Desenvolvimento de Sistemas), disci
 - **Documentos** por pessoa, com validade e upload de arquivos.
 - **Editais** cadastrados manualmente, com a lista de documentos exigidos e conferência automática.
 - **Alertas** de prazos e documentos a vencer, **duplicação** de projetos e equipes e **histórico**.
+- **Tarefas** em quadro (A fazer, Fazendo, Feito) com arrastar e soltar, responsável e prazo; o progresso do projeto sai daí.
+- **Equipe** com ordem arrastável e funções escolhidas numa lista com busca.
+- **Editais de Pernambuco** atualizados sozinhos do Mapa Cultural de PE (e mapas de Paulista e Petrolina), com filtros por situação, área, mecanismo (PNAB, Funcultura, LPG), município, proponente e valor; dá para salvar e levar para um projeto.
+- **Acompanhamento do edital** (interesse → inscrito → contemplado → execução → prestação de contas), próximo marco com alerta e **kits de habilitação** por tipo de proponente.
+- **Orçamento** por etapa no formato dos editais, com teto, exportação CSV e impressão.
+- **Ficha técnica** com mini currículo e portfólio, pronta para copiar no formulário do edital.
 
 ## Tecnologias
 
@@ -42,7 +48,11 @@ sgc/src/main/java/br/edu/aesa/sgc/
   alerta/    alertas da Home
   duplicacao/ duplicar projetos
   historico/ histórico de eventos
+  tarefa/    quadro de tarefas
+  orcamento/ planilha orçamentária
+  editalpe/  catálogo de editais públicos de PE (busca automática)
 sgc/src/main/resources/templates/   telas (Thymeleaf)
+sgc/src/main/resources/static/      sgc.css (visual) e sgc.js (arrastar, filtros; tudo funciona sem ele)
 sgc/src/test/                       testes automatizados
 ```
 
