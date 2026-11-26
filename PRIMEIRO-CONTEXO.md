@@ -39,6 +39,7 @@ Funcionalidades prontas (pacotes em `sgc/src/main/java/br/edu/aesa/sgc/`):
 - **duplicacao**: duplicar projeto (opções: copiar equipe e editais; documentos nunca são copiados; quem duplica vira Criador, o criador antigo vira Gerente).
 - **historico**: registra eventos dos projetos; eventos de documentos são "restritos" (só gestores e o autor veem).
 - Layout: menu lateral (Home, Projetos, Pessoas, Histórico, Minha conta) em `templates/fragments/layout.html` e `static/css/sgc.css`.
+- Visual "caderno de programa": papel quente, menu escuro, títulos em serifa (Fraunces), texto em Geist, rótulos em Geist Mono (Google Fonts, com fontes do sistema como reserva), um só acento (vermelho-urucum). Login, cadastro e erro usam `templates/fragments/entrada.html` (cartaz à esquerda). Movimento só em CSS, seguindo emilkowalski/skills: entrada curta da página, pressão nos botões, hover só em mouse, e versão reduzida para quem pede menos movimento.
 
 **Atualização (16/11/2026, 2ª rodada) — o Eduardo pediu pessoas sem cadastro, funções e categorias editáveis:**
 - **Agenda particular** (`contato/`): pessoas SEM login e SEM acesso, cadastradas por um produtor, que só ele vê (página Pessoas). Ele as coloca nos projetos (`Integrante` com `contato`) e envia os documentos em nome delas (recebidos por e-mail/WhatsApp). Documentos e eventos de histórico dessas pessoas são visíveis só para quem as cadastrou (`Visibilidade.AUTOR`); gerentes e colaboradores do projeto não os veem. Para colaborar de verdade, a pessoa se cadastra e o Criador a convida pelo e-mail.

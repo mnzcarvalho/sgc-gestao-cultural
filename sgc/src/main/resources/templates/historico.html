@@ -10,7 +10,7 @@
     <table class="tabela" th:unless="${#lists.isEmpty(eventos)}">
         <tr><th>Quando</th><th>Projeto</th><th>O que aconteceu</th></tr>
         <tr th:each="e : ${eventos}">
-            <td class="suave" th:text="${#temporals.format(e.quando, 'dd/MM/yyyy HH:mm')}">data</td>
+            <td class="data" th:text="${#temporals.format(e.quando, 'dd/MM/yyyy HH:mm')}">data</td>
             <td><a th:href="@{/projetos/{id}(id=${e.projeto.id})}" th:text="${e.projeto.nome}">Projeto</a></td>
             <td th:text="${e.descricao}">descrição</td>
         </tr>

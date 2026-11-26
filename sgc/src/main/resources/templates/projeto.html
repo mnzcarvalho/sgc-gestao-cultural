@@ -6,7 +6,7 @@
     <div class="barra">
         <div>
             <h1 th:text="${projeto.nome}">Nome do projeto</h1>
-            <p class="subtitulo" style="margin:0" th:if="${projeto.prazoFinal != null}"
+            <p class="subtitulo" th:if="${projeto.prazoFinal != null}"
                th:text="'Prazo final: ' + ${#temporals.format(projeto.prazoFinal, 'dd/MM/yyyy')}">Prazo</p>
         </div>
         <div class="acoes">
@@ -19,10 +19,10 @@
     </div>
 
     <div class="cartao" th:if="${projeto.descricao != null}">
-        <p style="margin:0" th:text="${projeto.descricao}">Descrição</p>
+        <p class="descricao" th:text="${projeto.descricao}">Descrição</p>
     </div>
 
-    <h2>Equipe</h2>
+    <h2><span class="indice" aria-hidden="true">01</span>Equipe</h2>
     <table class="tabela">
         <caption class="so-leitor">Equipe do projeto</caption>
         <tr>
@@ -43,7 +43,7 @@
                 <span class="suave" th:if="${#sets.isEmpty(l.integrante.funcoes)}">—</span>
             </td>
             <td>
-                <span th:each="pa : ${l.papeis}" style="display:inline-flex; gap:4px; align-items:center; margin-right:4px">
+                <span th:each="pa : ${l.papeis}" class="papel">
                     <span class="selo" th:classappend="${#strings.toLowerCase(pa.papel)}" th:text="${pa.papel}">PAPEL</span>
                     <form th:if="${equipe.podeEditar and pa.papel.name() != 'CRIADOR'}" method="post"
                           th:action="@{/projetos/{id}/equipe/{pid}/remover(id=${projeto.id}, pid=${pa.id})}">
@@ -67,9 +67,9 @@
     </table>
 
     <!-- Gestores: colocar pessoas da própria agenda (sem acesso ao sistema) -->
-    <div class="cartao" style="margin-top:16px" th:if="${gestor}">
+    <div class="cartao mt-4" th:if="${gestor}">
         <h3>Colocar uma pessoa da sua agenda</h3>
-        <p class="suave" style="margin-top:0">
+        <p class="ajuda">
             Pessoas da agenda não têm acesso ao sistema e só você as vê. Você envia os documentos por elas.
         </p>
         <p class="vazio" th:if="${#lists.isEmpty(equipe.agendaDisponivel)}">
@@ -81,14 +81,14 @@
                 <select id="contatoId" name="contatoId" required>
                     <option th:each="c : ${equipe.agendaDisponivel}" th:value="${c.id}" th:text="${c.nome}">Pessoa</option>
                 </select></div>
-            <p class="suave" style="margin:0 0 8px">Você escolhe as funções dela na tela seguinte, em "Funções".</p>
-            <button class="botao sec" type="submit">Colocar na equipe</button>
-            <a class="botao sec" th:href="@{/contatos/novo}">Nova pessoa na agenda</a>
+            <p class="ajuda">Você escolhe as funções dela na tela seguinte, em "Funções".</p>
+            <div class="acoes"><button class="botao sec" type="submit">Colocar na equipe</button>
+            <a class="botao sec" th:href="@{/contatos/novo}">Nova pessoa na agenda</a></div>
         </form>
     </div>
 
     <!-- Criador: convidar pessoa já cadastrada, que passa a acessar o projeto -->
-    <form class="cartao linha" style="margin-top:16px" th:if="${podeEditar}" method="post"
+    <form class="cartao linha mt-4" th:if="${podeEditar}" method="post"
           th:action="@{/projetos/{id}/equipe(id=${projeto.id})}">
         <div class="campo"><label for="emailPessoa">Convidar quem já tem cadastro (e-mail) para colaborar</label>
             <input id="emailPessoa" type="email" name="email" required></div>

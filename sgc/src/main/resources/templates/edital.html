@@ -6,7 +6,7 @@
     <div class="barra">
         <div>
             <h1 th:text="${detalhe.edital.nome}">Edital</h1>
-            <p class="subtitulo" style="margin:0">
+            <p class="subtitulo">
                 <span th:if="${detalhe.edital.orgao != null}" th:text="${detalhe.edital.orgao} + ' · '"></span>
                 Projeto <a th:href="@{/projetos/{id}(id=${detalhe.edital.projeto.id})}" th:text="${detalhe.edital.projeto.nome}">Projeto</a>
             </p>
@@ -22,22 +22,22 @@
     </div>
 
     <div class="cartao">
-        <p style="margin:0">
+        <p class="prazo-destaque">
             Inscrições até <strong th:text="${#temporals.format(detalhe.edital.prazoInscricao, 'dd/MM/yyyy')}">01/01/2027</strong>
             <span class="selo" th:classappend="${detalhe.situacao.css}" th:text="${detalhe.situacao.rotulo}">Em dia</span>
         </p>
-        <p style="margin:8px 0 0" th:if="${detalhe.edital.link != null}">
+        <p class="prazo-destaque" th:if="${detalhe.edital.link != null}">
             <a th:href="${detalhe.edital.link}" target="_blank" rel="noopener noreferrer">Abrir o edital</a>
         </p>
     </div>
 
-    <h2>Documentos exigidos</h2>
+    <h2><span class="indice" aria-hidden="true">01</span>Documentos exigidos</h2>
     <p class="vazio" th:if="${#lists.isEmpty(detalhe.edital.documentosExigidos)}">Este edital não tem lista de documentos exigidos.</p>
 
     <!-- Gestores: conferência com os documentos enviados -->
     <div th:if="${gestor and detalhe.conferencia != null and !#lists.isEmpty(detalhe.conferencia.itens)}">
         <p class="msg" th:if="${detalhe.conferencia.pronto}">Tudo certo: todos os documentos exigidos foram enviados e valem até o prazo.</p>
-        <p class="suave" th:unless="${detalhe.conferencia.pronto}">A conferência considera só os documentos que você pode ver.</p>
+        <p class="ajuda" th:unless="${detalhe.conferencia.pronto}">A conferência considera só os documentos que você pode ver.</p>
         <table class="tabela">
             <tr><th>Documento exigido</th><th>Situação</th><th>Enviado por</th></tr>
             <tr th:each="i : ${detalhe.conferencia.itens}">
@@ -50,13 +50,13 @@
                 </td>
             </tr>
         </table>
-        <p class="suave" style="margin-top:10px">
+        <p class="ajuda mt-4">
             <a th:href="@{/projetos/{id}/documentos(id=${detalhe.edital.projeto.id})}">Ir para os documentos do projeto</a>
         </p>
     </div>
 
     <!-- Colaboradores: só a lista -->
-    <ul th:unless="${gestor}">
+    <ul class="lista-exigidos" th:unless="${gestor or #lists.isEmpty(detalhe.edital.documentosExigidos)}">
         <li th:each="d : ${detalhe.edital.documentosExigidos}" th:text="${d}">Documento</li>
     </ul>
 </main>

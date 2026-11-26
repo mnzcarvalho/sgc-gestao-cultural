@@ -1,24 +1,22 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SGC - Ops</title>
-    <link rel="stylesheet" th:href="@{/css/sgc.css}">
-</head>
+<head th:replace="~{fragments/entrada :: cabeca('Ops')}"></head>
 <body>
-<div class="entrada">
-    <div class="cartao" style="text-align:center">
-        <div class="marca-entrada">SISTEMA DE GESTÃO CULTURAL</div>
-        <h1 th:if="${status == 404}">Não encontramos isso</h1>
-        <h1 th:if="${status == 403}">Sem permissão</h1>
-        <h1 th:if="${status == 400}">Pedido inválido</h1>
-        <h1 th:unless="${status == 404 or status == 403 or status == 400}">Algo deu errado</h1>
-        <p class="suave" th:if="${status == 404}">A página ou o projeto não existe, ou você não participa dele.</p>
-        <p class="suave" th:if="${status == 403}">Você não tem permissão para fazer isso neste projeto.</p>
-        <p class="suave" th:if="${status == 400}">Algum dado enviado está faltando ou em formato errado. Volte e tente de novo.</p>
-        <p class="suave" th:unless="${status == 404 or status == 403 or status == 400}">Tente novamente em instantes. Se continuar, avise o administrador.</p>
-        <a class="botao" th:href="@{/}">Voltar para o início</a>
+<div class="entrada so-form">
+    <div class="lado-form">
+        <div class="cartao">
+            <div class="marca-entrada">SISTEMA DE GESTÃO CULTURAL</div>
+            <div class="codigo" aria-hidden="true" th:text="${status}">500</div>
+            <h1 th:if="${status == 404}">Não encontramos isso</h1>
+            <h1 th:if="${status == 403}">Sem permissão</h1>
+            <h1 th:if="${status == 400}">Pedido inválido</h1>
+            <h1 th:unless="${status == 404 or status == 403 or status == 400}">Algo deu errado</h1>
+            <p class="apoio" th:if="${status == 404}">A página ou o projeto não existe, ou você não participa dele.</p>
+            <p class="apoio" th:if="${status == 403}">Você não tem permissão para fazer isso neste projeto.</p>
+            <p class="apoio" th:if="${status == 400}">Algum dado enviado está faltando ou em formato errado. Volte e tente de novo.</p>
+            <p class="apoio" th:unless="${status == 404 or status == 403 or status == 400}">Tente novamente em instantes. Se continuar, avise o administrador.</p>
+            <a class="botao" th:href="@{/}">Voltar para o início</a>
+        </div>
     </div>
 </div>
 </body>

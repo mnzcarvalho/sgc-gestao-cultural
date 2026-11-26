@@ -1,27 +1,26 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SGC - Entrar</title>
-    <link rel="stylesheet" th:href="@{/css/sgc.css}">
-</head>
+<head th:replace="~{fragments/entrada :: cabeca('Entrar')}"></head>
 <body>
 <div class="entrada">
-    <div class="cartao">
-        <div class="marca-entrada">SISTEMA DE GESTÃO CULTURAL</div>
-        <h1>Entrar</h1>
-        <p class="msg erro-geral" th:if="${param.error}">E-mail ou senha incorretos.</p>
-        <p class="msg" th:if="${param.logout}">Você saiu do sistema.</p>
-        <p class="msg" th:if="${param.cadastrado}">Conta criada! Entre com seu e-mail e senha.</p>
-        <form th:action="@{/login}" method="post">
-            <div class="campo"><label for="username">E-mail</label>
-                <input id="username" type="email" name="username" required autofocus></div>
-            <div class="campo"><label for="password">Senha</label>
-                <input id="password" type="password" name="password" required></div>
-            <button class="botao" type="submit">Entrar</button>
-        </form>
-        <p class="suave" style="text-align:center">Ainda não tem conta? <a th:href="@{/cadastro}">Cadastre-se</a></p>
+    <aside th:replace="~{fragments/entrada :: cartaz}"></aside>
+    <div class="lado-form">
+        <div class="cartao">
+            <div class="marca-entrada">SISTEMA DE GESTÃO CULTURAL</div>
+            <h1>Entrar</h1>
+            <p class="apoio">Bom te ver de novo. Seus projetos estão onde você deixou.</p>
+            <p class="msg erro-geral" th:if="${param.error}">E-mail ou senha incorretos.</p>
+            <p class="msg" th:if="${param.logout}">Você saiu do sistema.</p>
+            <p class="msg" th:if="${param.cadastrado}">Conta criada! Entre com seu e-mail e senha.</p>
+            <form th:action="@{/login}" method="post">
+                <div class="campo"><label for="username">E-mail</label>
+                    <input id="username" type="email" name="username" required autofocus autocomplete="username"></div>
+                <div class="campo"><label for="password">Senha</label>
+                    <input id="password" type="password" name="password" required autocomplete="current-password"></div>
+                <button class="botao" type="submit">Entrar</button>
+            </form>
+            <p class="rodape-form">Ainda não tem conta? <a th:href="@{/cadastro}">Cadastre-se</a></p>
+        </div>
     </div>
 </div>
 </body>

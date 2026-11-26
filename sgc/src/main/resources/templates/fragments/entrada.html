@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!--
+  Peças das telas de entrada (login, cadastro, erro):
+    cabeca(titulo)  -> <head> com fontes e CSS
+    cartaz          -> painel escuro da esquerda
+-->
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head th:fragment="cabeca(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'SGC - ' + ${titulo}">SGC</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&amp;family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+    <link rel="stylesheet" th:href="@{/css/sgc.css}">
+</head>
+<body>
+<aside class="cartaz" th:fragment="cartaz" aria-label="Sobre o SGC">
+    <div class="topo-cartaz">
+        <span><b>SGC</b> · Gestão Cultural · Pernambuco</span>
+    </div>
+    <h2>
+        <span class="linha-titulo">Menos papel,</span>
+        <span class="linha-titulo">mais <em>palco</em>.</span>
+    </h2>
+    <div class="pe-cartaz">
+        <div><b>Projetos</b>Equipe e papéis de acesso em cada produção.</div>
+        <div><b>Documentos</b>Validade sob controle, por pessoa.</div>
+        <div><b>Editais</b>Conferência automática do que falta.</div>
+    </div>
+    <div class="sol" aria-hidden="true">
+        <svg viewBox="0 0 400 400" fill="none" stroke="currentColor">
+            <circle cx="200" cy="200" r="60" fill="currentColor" stroke="none"/>
+            <circle cx="200" cy="200" r="96" stroke-width="1" opacity=".55"/>
+            <circle cx="200" cy="200" r="132" stroke-width="1" opacity=".35" stroke-dasharray="2 6"/>
+            <circle cx="200" cy="200" r="168" stroke-width="1" opacity=".22"/>
+            <circle cx="200" cy="200" r="198" stroke-width="1" opacity=".12" stroke-dasharray="1 10"/>
+            <g stroke-width="1.5" opacity=".7" stroke-linecap="round">
+                <path d="M200 112v-14M200 302v-14M112 200H98M302 200h-14M138 138l-10-10M272 272l-10-10M262 138l10-10M138 262l-10 10"/>
+            </g>
+        </svg>
+    </div>
+</aside>
+</body>
+</html>

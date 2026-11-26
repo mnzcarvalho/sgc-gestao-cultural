@@ -6,7 +6,7 @@
     <div class="barra">
         <div>
             <h1>Editais</h1>
-            <p class="subtitulo" style="margin:0">
+            <p class="subtitulo">
                 Projeto <a th:href="@{/projetos/{id}(id=${lista.projeto.id})}" th:text="${lista.projeto.nome}">Projeto</a>
             </p>
         </div>
@@ -21,7 +21,7 @@
         <div class="cartao" th:each="i : ${lista.itens}">
             <h3><a th:href="@{/editais/{id}(id=${i.edital.id})}" th:text="${i.edital.nome}">Edital</a></h3>
             <div class="suave" th:if="${i.edital.orgao != null}" th:text="${i.edital.orgao}">Órgão</div>
-            <p style="margin:8px 0">
+            <p class="prazo-destaque">
                 Inscrições até <strong th:text="${#temporals.format(i.edital.prazoInscricao, 'dd/MM/yyyy')}">01/01/2027</strong>
                 <span class="selo" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Em dia</span>
             </p>

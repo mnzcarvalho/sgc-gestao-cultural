@@ -11,14 +11,16 @@
         <div class="cartao"><div class="n" th:text="${#lists.size(alertas)}">0</div><div class="suave">alertas</div></div>
     </div>
 
-    <h2>Alertas</h2>
-    <p class="vazio" th:if="${#lists.isEmpty(alertas)}">Nenhum prazo ou documento precisando de atenção. 🎉</p>
+    <h2><span class="indice" aria-hidden="true">01</span>Alertas</h2>
+    <p class="vazio" th:if="${#lists.isEmpty(alertas)}">Nenhum prazo ou documento precisando de atenção.</p>
+    <div class="alertas" th:unless="${#lists.isEmpty(alertas)}">
     <div th:each="a : ${alertas}" class="alerta" th:classappend="${a.situacao.name() == 'VENCIDO'} ? 'vencido'">
         <span class="selo" th:classappend="${a.situacao.css}" th:text="${a.tipo}">Tipo</span>
         <a th:href="@{${a.link}}" th:text="${a.texto}">Texto do alerta</a>
     </div>
+    </div>
 
-    <h2>Meus projetos</h2>
+    <h2><span class="indice" aria-hidden="true">02</span>Meus projetos</h2>
     <p class="vazio" th:if="${#lists.isEmpty(projetos)}">
         Você ainda não participa de nenhum projeto. <a th:href="@{/projetos/novo}">Crie o primeiro</a>.
     </p>

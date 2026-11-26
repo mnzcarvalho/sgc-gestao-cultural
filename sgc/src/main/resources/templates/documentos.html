@@ -6,7 +6,7 @@
     <div class="barra">
         <div>
             <h1>Documentos</h1>
-            <p class="subtitulo" style="margin:0">
+            <p class="subtitulo">
                 Projeto <a th:href="@{/projetos/{id}(id=${painel.projeto.id})}" th:text="${painel.projeto.nome}">Projeto</a>
                 <span th:unless="${painel.gestor}"> · você vê apenas os seus documentos</span>
             </p>
@@ -32,7 +32,7 @@
             <input id="arquivo" type="file" name="arquivo" required></div>
         <button class="botao" type="submit">Enviar</button>
     </form>
-    <p class="suave" th:if="${painel.gestor}">
+    <p class="ajuda nota" th:if="${painel.gestor}">
         Recebeu o documento por e-mail ou WhatsApp? Escolha a pessoa e envie o arquivo em nome dela.
         Falta uma categoria? <a th:href="@{/pessoas}">Crie na página Pessoas</a>.
     </p>
@@ -49,10 +49,10 @@
             </td>
             <td><a th:href="@{/documentos/{id}/arquivo(id=${i.documento.id})}" th:text="${i.documento.nomeOriginal}">arquivo.pdf</a></td>
             <td>
-                <span th:if="${i.documento.validade != null}" th:text="${#temporals.format(i.documento.validade, 'dd/MM/yyyy')}"></span>
+                <span class="data" th:if="${i.documento.validade != null}" th:text="${#temporals.format(i.documento.validade, 'dd/MM/yyyy')}"></span>
                 <span class="selo" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Em dia</span>
             </td>
-            <td class="suave" th:text="${#temporals.format(i.documento.enviadoEm, 'dd/MM/yyyy HH:mm')}">data</td>
+            <td class="data" th:text="${#temporals.format(i.documento.enviadoEm, 'dd/MM/yyyy HH:mm')}">data</td>
             <td>
                 <div class="acoes">
                     <a class="botao sec pequeno" th:href="@{/documentos/{id}/editar(id=${i.documento.id})}">Editar</a>

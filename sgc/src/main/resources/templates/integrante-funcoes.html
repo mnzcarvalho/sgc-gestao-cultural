@@ -13,7 +13,7 @@
                 <span th:text="${o.nome}">Função</span>
             </label>
         </div>
-        <p class="suave">Falta uma função? <a th:href="@{/pessoas}">Crie na página Pessoas</a>.</p>
+        <p class="ajuda">Falta uma função? <a th:href="@{/pessoas}">Crie na página Pessoas</a>.</p>
         <div class="acoes">
             <button class="botao" type="submit">Salvar</button>
             <a class="botao sec" th:href="@{/projetos/{id}(id=${painel.projeto.id})}">Cancelar</a>

@@ -9,6 +9,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="'SGC - ' + ${titulo}">SGC</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&amp;family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
     <link rel="stylesheet" th:href="@{/css/sgc.css}">
 </head>
 <body>
@@ -41,7 +44,11 @@
         </div>
     </aside>
     <div class="principal">
-        <div class="topo">SISTEMA DE GESTÃO CULTURAL</div>
+        <header class="topo">
+            <span class="trilha"><span>Sistema de Gestão Cultural</span><i aria-hidden="true">/</i><b th:text="${titulo}">Página</b></span>
+            <time th:with="hoje=${#temporals.createToday()}" th:datetime="${hoje}"
+                  th:text="${#temporals.format(hoje, 'dd.MM.yyyy')}">01.01.2026</time>
+        </header>
         <div class="avisos" th:if="${msg != null or erro != null}" role="status">
             <p class="msg" th:if="${msg != null}" th:text="${msg}">Mensagem</p>
             <p class="msg erro-geral" th:if="${erro != null}" th:text="${erro}">Erro</p>

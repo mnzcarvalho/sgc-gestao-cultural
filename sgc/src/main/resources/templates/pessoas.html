@@ -8,10 +8,10 @@
 
     <!-- Agenda particular -->
     <div class="secao-titulo">
-        <h2>Minha agenda</h2>
+        <h2><span class="indice" aria-hidden="true">01</span>Minha agenda</h2>
         <a class="botao" th:href="@{/contatos/novo}">Nova pessoa</a>
     </div>
-    <p class="suave" style="margin-top:0">
+    <p class="ajuda">
         Pessoas que você cadastra sozinho, sem login. Só você as vê. Coloque-as nos seus projetos e envie os documentos
         que elas mandarem por e-mail ou WhatsApp.
     </p>
@@ -43,10 +43,10 @@
     </table>
 
     <!-- Catálogos -->
-    <div class="dois-cols" style="margin-top:32px">
+    <div class="dois-cols">
         <section th:each="bloco : ${ {'FUNCAO', 'CATEGORIA_DOC'} }">
-            <h2 style="margin-top:0" th:text="${bloco == 'FUNCAO'} ? 'Funções' : 'Categorias de documentos'">Título</h2>
-            <p class="suave" style="margin-top:0"
+            <h2><span class="indice" aria-hidden="true" th:text="${bloco == 'FUNCAO'} ? '02' : '03'">02</span><span th:text="${bloco == 'FUNCAO'} ? 'Funções' : 'Categorias de documentos'">Título</span></h2>
+            <p class="ajuda"
                th:text="${bloco == 'FUNCAO'} ? 'O que cada pessoa faz no projeto (cinegrafista, direção geral, músico...).' : 'Tipos de documento que você envia (RG, currículo, certidão...).'">Ajuda</p>
             <div class="cartao">
                 <ul class="lista-simples">
@@ -57,7 +57,7 @@
                         <form th:if="${i.editavel}" class="linha" method="post"
                               th:action="@{/catalogo/{id}/renomear(id=${i.opcao.id})}">
                             <input type="text" name="nome" maxlength="80" required th:value="${i.opcao.nome}"
-                                   th:attr="aria-label='Nome de ' + ${i.opcao.nome}" style="flex:1; min-height:36px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; font:inherit">
+                                   th:attr="aria-label='Nome de ' + ${i.opcao.nome}" class="entrada-texto">
                             <button class="botao sec pequeno" type="submit">Renomear</button>
                         </form>
                         <form th:if="${i.editavel}" method="post" th:action="@{/catalogo/{id}/excluir(id=${i.opcao.id})}"
@@ -67,7 +67,7 @@
                         </form>
                     </li>
                 </ul>
-                <form class="linha" method="post" th:action="@{/catalogo}" style="margin-top:16px">
+                <form class="linha mt-4" method="post" th:action="@{/catalogo}">
                     <input type="hidden" name="tipo" th:value="${bloco}">
                     <div class="campo"><label th:for="${'novo-' + bloco}"
                             th:text="${bloco == 'FUNCAO'} ? 'Nova função' : 'Nova categoria'">Novo</label>
@@ -79,8 +79,8 @@
     </div>
 
     <!-- Colegas com login -->
-    <h2 style="margin-top:32px">Quem colabora com você</h2>
-    <p class="suave" style="margin-top:0">Pessoas com cadastro que participam dos seus projetos.</p>
+    <h2><span class="indice" aria-hidden="true">04</span>Quem colabora com você</h2>
+    <p class="ajuda">Pessoas com cadastro que participam dos seus projetos.</p>
     <p class="vazio" th:if="${#lists.isEmpty(colegas)}">
         Ainda não há outras pessoas com cadastro nos seus projetos. Convide alguém pela página de um projeto.
     </p>
