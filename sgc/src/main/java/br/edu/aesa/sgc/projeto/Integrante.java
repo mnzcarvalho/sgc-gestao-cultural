@@ -44,6 +44,9 @@ public class Integrante {
             inverseJoinColumns = @JoinColumn(name = "opcao_id"))
     private Set<Opcao> funcoes = new LinkedHashSet<>();
 
+    /** Ordem na tabela da equipe (escolhida arrastando). Nulo = vai para o fim, por ordem de entrada. */
+    private Integer posicao;
+
     protected Integrante() {
         // exigido pelo JPA
     }
@@ -61,6 +64,10 @@ public class Integrante {
     public void definirFuncoes(Collection<Opcao> novas) {
         funcoes.clear();
         funcoes.addAll(novas);
+    }
+
+    public boolean temFuncao(Long opcaoId) {
+        return funcoes.stream().anyMatch(f -> f.getId() != null && f.getId().equals(opcaoId));
     }
 
     public boolean temLogin() {
@@ -85,4 +92,9 @@ public class Integrante {
     public String getTelefone() { return contato != null ? contato.getTelefone() : null; }
     public String getObservacao() { return contato != null ? contato.getObservacao() : null; }
     public Set<Opcao> getFuncoes() { return funcoes; }
+    public Integer getPosicao() { return posicao; }
+
+    void posicionar(int novaPosicao) {
+        this.posicao = novaPosicao;
+    }
 }

@@ -1,0 +1,454 @@
+/*
+ * SGC - comportamento da interface.
+ * Tudo aqui é melhoria: sem este script as telas continuam funcionando com formulários comuns.
+ *
+ * Movimento (referência: emilkowalski/skills):
+ * - arrastar segue o ponteiro 1:1, sem atraso; soltar assenta em 200ms com ease-out forte;
+ * - os vizinhos abrem espaço com FLIP (só transform), em 220ms;
+ * - no toque, segurar 250ms para pegar, assim a rolagem da página continua livre;
+ * - quem pede menos movimento recebe as mudanças sem animação.
+ */
+(() => {
+    'use strict';
+
+    const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+    const menosMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+    const LIMIAR = 6;          // px antes de virar arraste (evita arrastar sem querer ao clicar)
+    const SEGURAR_TOQUE = 250; // ms segurando no toque para pegar
+
+    // ---------- servidor ----------
+
+    function enviar(url, dados) {
+        const token = document.querySelector('meta[name="csrf"]')?.content;
+        const cabecalho = document.querySelector('meta[name="csrf-cabecalho"]')?.content;
+        const headers = { 'X-SGC-Script': '1' };
+        if (token && cabecalho) headers[cabecalho] = token;
+        return fetch(url, { method: 'POST', headers, body: dados, credentials: 'same-origin' }).then(async r => {
+            if (!r.ok) {
+                const texto = r.status === 422 ? await r.text() : '';
+                throw new Error(texto || 'Não foi possível salvar. Recarregue a página e tente de novo.');
+            }
+        });
+    }
+
+    // ---------- aviso flutuante ----------
+
+    let avisoAtual;
+    function avisar(texto, erro) {
+        avisoAtual?.remove();
+        const el = document.createElement('div');
+        el.className = 'aviso-flutuante' + (erro ? ' erro' : '');
+        el.setAttribute('role', erro ? 'alert' : 'status');
+        el.textContent = texto;
+        document.body.appendChild(el);
+        avisoAtual = el;
+        requestAnimationFrame(() => el.classList.add('visivel'));
+        setTimeout(() => {
+            el.classList.remove('visivel');
+            setTimeout(() => el.remove(), 250);
+        }, erro ? 5000 : 2200);
+    }
+
+    // ---------- FLIP: mede antes, muda o DOM, anima do lugar antigo até o novo ----------
+
+    function medir(elementos) {
+        return new Map(elementos.map(e => [e, e.getBoundingClientRect()]));
+    }
+
+    function animarDe(antes, ignorar) {
+        if (menosMovimento.matches) return;
+        antes.forEach((r, el) => {
+            if (el === ignorar || !el.isConnected) return;
+            const agora = el.getBoundingClientRect();
+            const dx = r.left - agora.left;
+            const dy = r.top - agora.top;
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+                { duration: 220, easing: EASE });
+        });
+    }
+
+    // ---------- arrastar e soltar genérico ----------
+
+    /**
+     * cfg.listas()     -> contêineres onde os itens podem ficar
+     * cfg.item         -> seletor dos itens
+     * cfg.alca         -> seletor da alça (opcional; sem ela, o item inteiro pega)
+     * cfg.zona(lista)  -> área de soltar da lista (opcional; padrão: a própria lista)
+     * cfg.clonar(el)   -> cria o "fantasma" que segue o ponteiro (opcional)
+     * cfg.inclinar     -> inclina levemente o fantasma (cartões)
+     * cfg.aoSoltar(el) -> Promise que salva no servidor; se falhar, o item volta
+     */
+    function arrastavel(cfg) {
+        let e = null; // estado do arraste atual
+
+        const itensDe = lista => [...lista.children].filter(c => c.matches(cfg.item));
+
+        document.addEventListener('pointerdown', ev => {
+            if (ev.button !== 0 || e) return;
+            const el = ev.target.closest(cfg.item);
+            if (!el || !cfg.listas().some(l => l === el.parentElement)) return;
+            if (cfg.alca) {
+                if (!ev.target.closest(cfg.alca)) return;
+            } else if (ev.target.closest('button, a, input, select, textarea, summary, label, form')) {
+                return;
+            }
+            e = { el, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, ativo: false,
+                toque: ev.pointerType !== 'mouse', pronto: ev.pointerType === 'mouse' };
+            if (e.toque) {
+                e.timer = setTimeout(() => {
+                    if (!e) return;
+                    e.pronto = true;
+                    iniciar();
+                    navigator.vibrate?.(8);
+                }, SEGURAR_TOQUE);
+            }
+        });
+
+        document.addEventListener('pointermove', ev => {
+            if (!e) return;
+            e.x = ev.clientX;
+            e.y = ev.clientY;
+            if (!e.ativo) {
+                const longe = Math.hypot(e.x - e.x0, e.y - e.y0) > LIMIAR;
+                if (longe && !e.pronto) { cancelar(); return; } // no toque, mexeu antes de segurar: é rolagem
+                if (longe) iniciar();
+                return;
+            }
+            mover();
+        });
+
+        document.addEventListener('pointerup', () => e && (e.ativo ? soltar() : cancelar()));
+        document.addEventListener('pointercancel', () => e && (e.ativo ? soltar() : cancelar()));
+        // enquanto arrasta no toque, a página não rola
+        document.addEventListener('touchmove', ev => { if (e?.ativo) ev.preventDefault(); }, { passive: false });
+        document.addEventListener('dragstart', ev => { if (ev.target.closest?.(cfg.item)) ev.preventDefault(); });
+
+        function cancelar() {
+            clearTimeout(e?.timer);
+            e = null;
+        }
+
+        function iniciar() {
+            const { el } = e;
+            const r = el.getBoundingClientRect();
+            const f = cfg.clonar ? cfg.clonar(el, r) : el.cloneNode(true);
+            f.classList.add('fantasma');
+            f.removeAttribute('id');
+            f.setAttribute('aria-hidden', 'true');
+            Object.assign(f.style, { width: r.width + 'px', height: r.height + 'px' });
+            document.body.appendChild(f);
+            e.f = f;
+            e.dx = e.x0 - r.left;
+            e.dy = e.y0 - r.top;
+            e.origem = { lista: el.parentElement, prox: el.nextElementSibling };
+            e.ativo = true;
+            el.classList.add('lugar');
+            document.body.classList.add('arrastando');
+            posicionarFantasma();
+            requestAnimationFrame(() => f.classList.add('erguido'));
+            rolarSozinho();
+        }
+
+        function posicionarFantasma() {
+            const giro = cfg.inclinar && !menosMovimento.matches ? ' rotate(-1.2deg)' : '';
+            e.f.style.transform = `translate(${e.x - e.dx}px, ${e.y - e.dy}px)${giro}`;
+        }
+
+        function mover() {
+            posicionarFantasma();
+            const listas = cfg.listas();
+            const lista = listas.length === 1 ? listas[0] : listas.find(l => {
+                const b = (cfg.zona ? cfg.zona(l) : l).getBoundingClientRect();
+                return e.x >= b.left && e.x <= b.right;
+            });
+            if (!lista) return;
+            const vizinhos = itensDe(lista).filter(c => c !== e.el);
+            const ref = vizinhos.find(c => {
+                const b = c.getBoundingClientRect();
+                return e.y < b.top + b.height / 2;
+            }) || null;
+            const fim = cfg.fimDaLista ? cfg.fimDaLista(lista) : null;
+            const alvo = ref || fim;
+            if (e.el.parentElement === lista && (e.el.nextElementSibling === alvo || (!alvo && !e.el.nextElementSibling))) return;
+            const afetados = [...new Set([...itensDe(lista), ...itensDe(e.el.parentElement)])];
+            const antes = medir(afetados);
+            lista.insertBefore(e.el, alvo);
+            animarDe(antes, e.el);
+            cfg.aoMudar?.();
+        }
+
+        function rolarSozinho() {
+            if (!e?.ativo) return;
+            const margem = 72;
+            const h = innerHeight;
+            let v = 0;
+            if (e.y < margem) v = -Math.ceil((margem - e.y) / 6);
+            else if (e.y > h - margem) v = Math.ceil((e.y - (h - margem)) / 6);
+            if (v) {
+                scrollBy(0, v);
+                mover();
+            }
+            requestAnimationFrame(rolarSozinho);
+        }
+
+        function soltar() {
+            clearTimeout(e.timer);
+            const atual = e;
+            e = null;
+            const { el, f, origem } = atual;
+            const destino = el.getBoundingClientRect();
+            let terminou = false;
+            const terminar = () => {
+                if (terminou) return;
+                terminou = true;
+                f.remove();
+                el.classList.remove('lugar');
+                document.body.classList.remove('arrastando');
+            };
+            if (menosMovimento.matches) {
+                terminar();
+            } else {
+                f.classList.remove('erguido');
+                f.animate([{ transform: f.style.transform }, { transform: `translate(${destino.left}px, ${destino.top}px)` }],
+                    { duration: 200, easing: EASE, fill: 'forwards' }).finished.then(terminar, terminar);
+                setTimeout(terminar, 260); // aba em segundo plano pode segurar a animação: garante a limpeza
+            }
+            const mudou = el.parentElement !== origem.lista || el.nextElementSibling !== origem.prox;
+            if (mudou) salvar(el, origem);
+        }
+
+        function salvar(el, origem) {
+            cfg.aoSoltar(el).catch(erro => {
+                origem.lista.insertBefore(el, origem.prox);
+                cfg.aoMudar?.();
+                avisar(erro.message, true);
+            });
+        }
+
+        // teclado: move o item com as setas e salva (para quem não usa mouse)
+        arrastavel.teclado = arrastavel.teclado || [];
+        return { salvar, itensDe };
+    }
+
+    // ---------- quadro de tarefas ----------
+
+    function iniciarQuadro(quadro) {
+        const listas = () => [...quadro.querySelectorAll('[data-lista]')];
+
+        function atualizarContagens() {
+            let total = 0;
+            let feitas = 0;
+            quadro.querySelectorAll('[data-coluna]').forEach(col => {
+                const n = col.querySelectorAll('.tarefa').length;
+                col.querySelector('[data-contador]').textContent = n;
+                total += n;
+                if (col.dataset.coluna === 'FEITO') feitas = n;
+                col.querySelectorAll('.tarefa').forEach(t => atualizarSetas(t, col));
+            });
+            const pct = total ? Math.round(feitas * 100 / total) : 0;
+            const faixa = document.querySelector('.progresso-faixa');
+            if (faixa) {
+                faixa.querySelector('.progresso-numero span').textContent = pct;
+                faixa.querySelector('.barra-progresso span').style.width = pct + '%';
+                faixa.querySelector('.barra-progresso').setAttribute('aria-valuenow', pct);
+                faixa.querySelector('.progresso-corpo .suave').textContent = total
+                    ? `${feitas} de ${total} tarefas feitas` : 'Nenhuma tarefa ainda. Comece pela coluna A fazer.';
+            }
+        }
+
+        // as setas ← → de cada cartão mudam de destino quando o cartão troca de coluna
+        const colunas = () => [...quadro.querySelectorAll('[data-coluna]')];
+        function atualizarSetas(cartao, col) {
+            const i = colunas().indexOf(col);
+            const formularios = cartao.querySelectorAll('.tarefa-acoes form');
+            formularios.forEach(f => f.remove());
+            const acoes = cartao.querySelector('.tarefa-acoes');
+            const mover = cartao.dataset.mover;
+            const criar = (destino, seta) => {
+                const f = document.createElement('form');
+                f.method = 'post';
+                f.action = mover;
+                f.innerHTML = `<input type="hidden" name="status" value="${destino.dataset.coluna}">`
+                    + `<button class="icone" type="submit" title="Mover para ${destino.querySelector('h2').textContent}"`
+                    + ` aria-label="Mover para ${destino.querySelector('h2').textContent}">${seta}</button>`;
+                const token = document.querySelector('meta[name="csrf"]')?.content;
+                if (token) f.insertAdjacentHTML('beforeend', `<input type="hidden" name="_csrf" value="${token}">`);
+                f.addEventListener('submit', ev => {
+                    ev.preventDefault();
+                    moverPorTeclado(cartao, destino, null);
+                });
+                return f;
+            };
+            const anterior = colunas()[i - 1];
+            const proxima = colunas()[i + 1];
+            if (proxima) acoes.prepend(criar(proxima, '→'));
+            if (anterior) acoes.prepend(criar(anterior, '←'));
+        }
+
+        function salvarCartao(cartao) {
+            const col = cartao.closest('[data-coluna]');
+            const posicao = [...col.querySelectorAll('.tarefa')].indexOf(cartao);
+            const dados = new URLSearchParams({ status: col.dataset.coluna, posicao });
+            return enviar(cartao.dataset.mover, dados);
+        }
+
+        const dnd = arrastavel({
+            listas,
+            item: '.tarefa',
+            zona: lista => lista.closest('[data-coluna]'),
+            inclinar: true,
+            aoSoltar: salvarCartao,
+            aoMudar: atualizarContagens,
+        });
+
+        // teclado: com o cartão em foco, ← → trocam de coluna e ↑ ↓ mudam a ordem
+        function moverPorTeclado(cartao, colunaDestino, direcao) {
+            const origem = { lista: cartao.parentElement, prox: cartao.nextElementSibling };
+            const listaDestino = colunaDestino ? colunaDestino.querySelector('[data-lista]') : cartao.parentElement;
+            const afetados = [...new Set([...listaDestino.querySelectorAll('.tarefa'), ...cartao.parentElement.querySelectorAll('.tarefa')])];
+            const antes = medir(afetados);
+            if (colunaDestino) {
+                listaDestino.appendChild(cartao);
+            } else if (direcao < 0 && cartao.previousElementSibling) {
+                cartao.parentElement.insertBefore(cartao, cartao.previousElementSibling);
+            } else if (direcao > 0 && cartao.nextElementSibling) {
+                cartao.parentElement.insertBefore(cartao.nextElementSibling, cartao);
+            } else {
+                return;
+            }
+            animarDe(antes);
+            atualizarContagens();
+            cartao.focus();
+            dnd.salvar(cartao, origem);
+        }
+
+        quadro.addEventListener('keydown', ev => {
+            const cartao = ev.target.closest('.tarefa');
+            if (!cartao || ev.target !== cartao) return;
+            const i = colunas().indexOf(cartao.closest('[data-coluna]'));
+            const mapa = { ArrowLeft: [colunas()[i - 1], 0], ArrowRight: [colunas()[i + 1], 0], ArrowUp: [null, -1], ArrowDown: [null, 1] };
+            const acao = mapa[ev.key];
+            if (!acao || (acao[1] === 0 && !acao[0])) return;
+            ev.preventDefault();
+            moverPorTeclado(cartao, acao[0], acao[1]);
+        });
+
+        // os botões ← → já existentes passam a mover sem recarregar a página
+        quadro.querySelectorAll('.tarefa').forEach(t => atualizarSetas(t, t.closest('[data-coluna]')));
+    }
+
+    // ---------- equipe: ordem arrastável ----------
+
+    function iniciarEquipe(corpo) {
+        const salvarOrdem = () => {
+            const dados = new URLSearchParams();
+            corpo.querySelectorAll('tr[data-id]').forEach(tr => dados.append('ids', tr.dataset.id));
+            return enviar(corpo.dataset.url, dados).then(() => avisar('Ordem da equipe salva.'));
+        };
+
+        const dnd = arrastavel({
+            listas: () => [corpo],
+            item: 'tr[data-id]',
+            alca: '.alca',
+            aoSoltar: salvarOrdem,
+            // uma linha de tabela fora da tabela perde as larguras: o fantasma é uma mini-tabela com as mesmas colunas
+            clonar: (tr) => {
+                const tabela = document.createElement('table');
+                tabela.className = 'tabela equipe';
+                const tb = document.createElement('tbody');
+                const copia = tr.cloneNode(true);
+                [...tr.children].forEach((td, i) => { copia.children[i].style.width = td.getBoundingClientRect().width + 'px'; });
+                tb.appendChild(copia);
+                tabela.appendChild(tb);
+                return tabela;
+            },
+        });
+
+        corpo.addEventListener('keydown', ev => {
+            if (!ev.target.matches('.alca') || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+            ev.preventDefault();
+            const tr = ev.target.closest('tr');
+            const origem = { lista: corpo, prox: tr.nextElementSibling };
+            const antes = medir([...corpo.children]);
+            if (ev.key === 'ArrowUp' && tr.previousElementSibling) corpo.insertBefore(tr, tr.previousElementSibling);
+            else if (ev.key === 'ArrowDown' && tr.nextElementSibling) corpo.insertBefore(tr.nextElementSibling, tr);
+            else return;
+            animarDe(antes);
+            ev.target.focus();
+            dnd.salvar(tr, origem);
+        });
+    }
+
+    // ---------- seletor com busca (funções) ----------
+
+    const semAcento = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+    function iniciarSeletor(busca) {
+        const painel = busca.closest('.seletor-painel');
+        const rotulos = [...painel.querySelectorAll('.seletor-lista label')];
+        const vazio = painel.querySelector('.seletor-vazio');
+        const contagem = painel.querySelector('[data-contagem]');
+
+        const contar = () => {
+            if (!contagem) return;
+            const n = rotulos.filter(l => l.querySelector('input').checked).length;
+            contagem.textContent = n === 0 ? 'Nenhuma escolhida' : n === 1 ? '1 escolhida' : `${n} escolhidas`;
+        };
+        const filtrar = () => {
+            const q = semAcento(busca.value);
+            let visiveis = 0;
+            rotulos.forEach(l => {
+                const ok = !q || semAcento(l.textContent).includes(q);
+                l.hidden = !ok;
+                if (ok) visiveis++;
+            });
+            if (vazio) vazio.hidden = visiveis > 0;
+        };
+
+        busca.addEventListener('input', filtrar);
+        busca.addEventListener('keydown', ev => {
+            if (ev.key !== 'Enter') return;
+            ev.preventDefault(); // Enter marca a primeira opção visível em vez de enviar o formulário
+            const primeira = rotulos.find(l => !l.hidden)?.querySelector('input');
+            if (primeira) {
+                primeira.checked = !primeira.checked;
+                contar();
+                busca.select();
+            }
+        });
+        painel.addEventListener('change', contar);
+        contar();
+
+        const detalhes = busca.closest('details');
+        if (detalhes) {
+            detalhes.addEventListener('toggle', () => {
+                if (detalhes.open) {
+                    document.querySelectorAll('details.seletor[open]').forEach(d => d !== detalhes && (d.open = false));
+                    busca.value = '';
+                    filtrar();
+                    busca.focus();
+                }
+            });
+        }
+    }
+
+    // fecha o seletor aberto ao clicar fora ou apertar Esc
+    document.addEventListener('click', ev => {
+        document.querySelectorAll('details.seletor[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false; });
+    });
+    document.addEventListener('keydown', ev => {
+        if (ev.key !== 'Escape') return;
+        const aberto = document.querySelector('details.seletor[open]');
+        if (aberto) {
+            aberto.open = false;
+            aberto.querySelector('summary').focus();
+        }
+    });
+
+    // ---------- início ----------
+
+    document.querySelectorAll('[data-quadro]').forEach(iniciarQuadro);
+    document.querySelectorAll('tbody[data-ordenavel]').forEach(iniciarEquipe);
+    document.querySelectorAll('[data-filtro]').forEach(iniciarSeletor);
+})();

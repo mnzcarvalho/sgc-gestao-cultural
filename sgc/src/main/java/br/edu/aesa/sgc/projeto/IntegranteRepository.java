@@ -10,7 +10,8 @@ import java.util.List;
 public interface IntegranteRepository extends JpaRepository<Integrante, Long> {
 
     @EntityGraph(attributePaths = {"funcoes"})
-    @Query("select i from Integrante i where i.projeto.id = :projetoId order by i.id")
+    @Query("select i from Integrante i where i.projeto.id = :projetoId "
+            + "order by case when i.posicao is null then 1 else 0 end, i.posicao, i.id")
     List<Integrante> doProjeto(Long projetoId);
 
     @EntityGraph(attributePaths = {"funcoes"})

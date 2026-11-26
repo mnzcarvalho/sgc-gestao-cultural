@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Tarefas', 'projetos', ~{::main})}">
+<body>
+<main>
+    <div class="barra">
+        <div>
+            <h1>Tarefas</h1>
+            <p class="subtitulo">
+                Projeto <a th:href="@{/projetos/{id}(id=${quadro.projeto.id})}" th:text="${quadro.projeto.nome}">Projeto</a>
+                · arraste os cartões entre as colunas
+            </p>
+        </div>
+        <div class="acoes">
+            <a class="botao sec" th:href="@{/projetos/{id}(id=${quadro.projeto.id})}">Voltar ao projeto</a>
+        </div>
+    </div>
+
+    <div class="progresso-faixa" th:with="pg=${quadro.progresso}">
+        <div class="progresso-numero"><span th:text="${pg.percentual()}">0</span><small>%</small></div>
+        <div class="progresso-corpo">
+            <div class="barra-progresso" role="progressbar" aria-label="Progresso do projeto"
+                 th:attr="aria-valuenow=${pg.percentual()}" aria-valuemin="0" aria-valuemax="100">
+                <span th:style="'width:' + ${pg.percentual()} + '%'"></span>
+            </div>
+            <p class="suave" th:text="${pg.total == 0} ? 'Nenhuma tarefa ainda. Comece pela coluna A fazer.'
+                : ${pg.feitas} + ' de ' + ${pg.total} + ' tarefas feitas'">0 de 0 tarefas feitas</p>
+        </div>
+    </div>
+
+    <div class="quadro" data-quadro th:attr="data-projeto=${quadro.projeto.id}">
+        <section class="coluna" th:each="col : ${quadro.colunas}" th:attr="data-coluna=${col.status}"
+                 th:classappend="${'coluna-' + #strings.toLowerCase(col.status)}">
+            <header class="coluna-topo">
+                <h2 th:text="${col.status.rotulo}">A fazer</h2>
+                <span class="contador" data-contador th:text="${#lists.size(col.cartoes)}">0</span>
+            </header>
+            <ol class="cartoes" data-lista th:attr="aria-label=${'Tarefas: ' + col.status.rotulo}">
+                <li class="tarefa" th:each="c : ${col.cartoes}"
+                    th:attr="data-id=${c.tarefa.id},data-mover=@{/tarefas/{id}/mover(id=${c.tarefa.id})}"
+                    th:classappend="${c.atrasada} ? 'atrasada'" tabindex="0">
+                    <p class="tarefa-titulo" th:text="${c.tarefa.titulo}">Título</p>
+                    <p class="tarefa-desc" th:if="${c.tarefa.descricao != null}" th:text="${c.tarefa.descricao}">Descrição</p>
+                    <div class="tarefa-meta">
+                        <span class="pessoa" th:if="${c.responsavel != null}">
+                            <span class="mini-avatar" aria-hidden="true" th:text="${#strings.substring(c.responsavel, 0, 1)}">A</span>
+                            <span th:text="${c.responsavel}">Pessoa</span>
+                        </span>
+                        <span class="data-tarefa" th:if="${c.tarefa.prazo != null}"
+                              th:classappend="${c.atrasada} ? 'atrasada'"
+                              th:text="${c.atrasada ? 'Atrasada · ' : ''} + ${#temporals.format(c.tarefa.prazo, 'dd/MM')}">12/09</span>
+                    </div>
+                    <div class="tarefa-acoes">
+                        <form method="post" th:if="${col.status.anterior() != null}"
+                              th:action="@{/tarefas/{id}/mover(id=${c.tarefa.id})}">
+                            <input type="hidden" name="status" th:value="${col.status.anterior()}">
+                            <button class="icone" type="submit" th:attr="aria-label='Mover para ' + ${col.status.anterior().rotulo}"
+                                    th:title="'Mover para ' + ${col.status.anterior().rotulo}">←</button>
+                        </form>
+                        <form method="post" th:if="${col.status.proximo() != null}"
+                              th:action="@{/tarefas/{id}/mover(id=${c.tarefa.id})}">
+                            <input type="hidden" name="status" th:value="${col.status.proximo()}">
+                            <button class="icone" type="submit" th:attr="aria-label='Mover para ' + ${col.status.proximo().rotulo}"
+                                    th:title="'Mover para ' + ${col.status.proximo().rotulo}">→</button>
+                        </form>
+                        <a class="icone" th:if="${c.podeEditar}" th:href="@{/tarefas/{id}/editar(id=${c.tarefa.id})}"
+                           aria-label="Editar tarefa" title="Editar">Editar</a>
+                    </div>
+                </li>
+            </ol>
+            <details class="nova-tarefa">
+                <summary>+ Nova tarefa</summary>
+                <form method="post" th:action="@{/projetos/{id}/tarefas(id=${quadro.projeto.id})}">
+                    <input type="hidden" name="status" th:value="${col.status}">
+                    <div class="campo"><label th:for="${'titulo-' + col.status}">Título</label>
+                        <input th:id="${'titulo-' + col.status}" type="text" name="titulo" maxlength="160" required></div>
+                    <div class="campo"><label th:for="${'resp-' + col.status}">Responsável</label>
+                        <select th:id="${'resp-' + col.status}" name="responsavelId">
+                            <option value="">Ninguém ainda</option>
+                            <option th:each="r : ${quadro.responsaveis}" th:value="${r.id}" th:text="${r.nome}">Pessoa</option>
+                        </select></div>
+                    <div class="campo"><label th:for="${'prazo-' + col.status}">Prazo (opcional)</label>
+                        <input th:id="${'prazo-' + col.status}" type="date" name="prazo"></div>
+                    <button class="botao pequeno" type="submit">Adicionar</button>
+                </form>
+            </details>
+        </section>
+    </div>
+    <p class="ajuda mt-4">Sem mouse? Use as setas ← → de cada cartão. Quem criou a tarefa e os gestores podem editá-la.</p>
+</main>
+</body>
+</html>

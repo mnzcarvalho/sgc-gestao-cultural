@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Tarefa', 'projetos', ~{::main})}">
+<body>
+<main>
+    <h1>Editar tarefa</h1>
+    <p class="subtitulo">Projeto <a th:href="@{/projetos/{id}/tarefas(id=${tarefa.projeto.id})}" th:text="${tarefa.projeto.nome}">Projeto</a></p>
+    <form class="cartao" method="post" th:action="@{/tarefas/{id}(id=${tarefa.id})}">
+        <div class="campo"><label for="titulo">Título</label>
+            <input id="titulo" type="text" name="titulo" maxlength="160" required th:value="${tarefa.titulo}"></div>
+        <div class="campo"><label for="descricao">Descrição (opcional)</label>
+            <textarea id="descricao" name="descricao" rows="4" maxlength="1000" th:text="${tarefa.descricao}"></textarea></div>
+        <div class="campo"><label for="responsavelId">Responsável</label>
+            <select id="responsavelId" name="responsavelId">
+                <option value="">Ninguém</option>
+                <option th:each="r : ${responsaveis}" th:value="${r.id}" th:text="${r.nome}"
+                        th:selected="${tarefa.responsavel != null and tarefa.responsavel.id == r.id}">Pessoa</option>
+            </select></div>
+        <div class="campo"><label for="prazo">Prazo</label>
+            <input id="prazo" type="date" name="prazo" th:value="${tarefa.prazo}"></div>
+        <div class="campo"><label for="status">Coluna</label>
+            <select id="status" name="status">
+                <option th:each="s : ${status}" th:value="${s}" th:text="${s.rotulo}" th:selected="${s == tarefa.status}">A fazer</option>
+            </select></div>
+        <div class="acoes">
+            <button class="botao" type="submit">Salvar</button>
+            <a class="botao sec" th:href="@{/projetos/{id}/tarefas(id=${tarefa.projeto.id})}">Cancelar</a>
+        </div>
+    </form>
+    <form method="post" th:action="@{/tarefas/{id}/excluir(id=${tarefa.id})}" onsubmit="return confirm('Excluir esta tarefa?')">
+        <button class="botao perigo pequeno" type="submit">Excluir tarefa</button>
+    </form>
+</main>
+</body>
+</html>

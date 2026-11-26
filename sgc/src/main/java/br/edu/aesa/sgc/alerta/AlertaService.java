@@ -10,6 +10,8 @@ import br.edu.aesa.sgc.projeto.Participacao;
 import br.edu.aesa.sgc.projeto.Projeto;
 import br.edu.aesa.sgc.projeto.ParticipacaoRepository;
 import br.edu.aesa.sgc.projeto.ProjetoRepository;
+import br.edu.aesa.sgc.tarefa.Tarefa;
+import br.edu.aesa.sgc.tarefa.TarefaRepository;
 import br.edu.aesa.sgc.usuario.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,8 @@ public class AlertaService {
 
     private static final int MAX_ALERTAS = 50;
     static final int DIAS_DE_VENCIDOS = 90;
+    /** Tarefas avisam mais perto do prazo que documentos: uma semana antes. */
+    static final int DIAS_DE_AVISO_TAREFA = 7;
 
     private final UsuarioRepository usuarios;
     private final ParticipacaoRepository participacoes;
@@ -38,15 +42,18 @@ public class AlertaService {
     private final DocumentoRepository documentos;
     private final EditalRepository editais;
     private final Clock relogio;
+    private final TarefaRepository tarefas;
 
     public AlertaService(UsuarioRepository usuarios, ParticipacaoRepository participacoes, ProjetoRepository projetos,
-                         DocumentoRepository documentos, EditalRepository editais, Clock relogio) {
+                         DocumentoRepository documentos, EditalRepository editais, Clock relogio,
+                         TarefaRepository tarefas) {
         this.usuarios = usuarios;
         this.participacoes = participacoes;
         this.projetos = projetos;
         this.documentos = documentos;
         this.editais = editais;
         this.relogio = relogio;
+        this.tarefas = tarefas;
     }
 
     public List<Alerta> alertasDe(String emailLogado) {
@@ -92,6 +99,18 @@ public class AlertaService {
                 alertas.add(new Alerta("Projeto", "Prazo final do projeto " + p.getNome() + " " + quando(prazo, hoje),
                         "/projetos/" + p.getId(), SituacaoPrazo.de(prazo, hoje), prazo));
             }
+        }
+
+        for (Tarefa t : tarefas.abertasComPrazoAte(idsProjetos, hoje.plusDays(DIAS_DE_AVISO_TAREFA))) {
+            if (t.getPrazo().isBefore(hoje.minusDays(DIAS_DE_VENCIDOS))) {
+                continue;
+            }
+            long dias = ChronoUnit.DAYS.between(hoje, t.getPrazo());
+            String quando = dias < 0 ? "atrasada há " + (-dias) + (dias == -1 ? " dia" : " dias")
+                    : dias == 0 ? "vence hoje" : "vence em " + dias + (dias == 1 ? " dia" : " dias");
+            alertas.add(new Alerta("Tarefa", "Tarefa \"" + t.getTitulo() + "\" (" + t.getProjeto().getNome() + ") " + quando,
+                    "/projetos/" + t.getProjeto().getId() + "/tarefas",
+                    dias < 0 ? SituacaoPrazo.VENCIDO : SituacaoPrazo.PROXIMO, t.getPrazo()));
         }
 
         alertas.sort(Comparator.comparing(Alerta::data));

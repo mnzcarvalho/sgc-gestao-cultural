@@ -13,6 +13,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&amp;family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
     <link rel="stylesheet" th:href="@{/css/sgc.css}">
+    <meta name="csrf" th:content="${_csrf != null} ? ${_csrf.token} : ''">
+    <meta name="csrf-cabecalho" th:content="${_csrf != null} ? ${_csrf.headerName} : ''">
+    <script th:src="@{/js/sgc.js}" defer></script>
 </head>
 <body>
 <div class="app">

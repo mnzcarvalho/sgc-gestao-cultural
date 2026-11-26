@@ -16,6 +16,10 @@
         <div class="cartao" th:each="p : ${projetos}">
             <h3><a th:href="@{/projetos/{id}(id=${p.id})}" th:text="${p.nome}">Projeto</a></h3>
             <p class="resumo" th:text="${p.descricao}" th:if="${p.descricao != null}">Descrição</p>
+            <div class="mini-progresso" th:with="pg=${progressos[p.id]}" th:if="${progressos[p.id] != null and progressos[p.id].total > 0}">
+                <div class="barra-progresso fina"><span th:style="'width:' + ${pg.percentual()} + '%'"></span></div>
+                <span class="suave" th:text="${pg.percentual()} + '% · ' + ${pg.abertas()} + ' em aberto'">0%</span>
+            </div>
             <div class="suave" th:if="${p.prazoFinal != null}"
                  th:text="'Prazo: ' + ${#temporals.format(p.prazoFinal, 'dd/MM/yyyy')}">Prazo</div>
         </div>

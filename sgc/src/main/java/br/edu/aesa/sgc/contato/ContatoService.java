@@ -4,6 +4,7 @@ import br.edu.aesa.sgc.comum.Texto;
 import br.edu.aesa.sgc.documento.DocumentoRepository;
 import br.edu.aesa.sgc.projeto.Integrante;
 import br.edu.aesa.sgc.projeto.IntegranteRepository;
+import br.edu.aesa.sgc.tarefa.TarefaRepository;
 import br.edu.aesa.sgc.projeto.ProjetoNaoEncontradoException;
 import br.edu.aesa.sgc.projeto.RegraDeNegocioException;
 import br.edu.aesa.sgc.usuario.Usuario;
@@ -26,13 +27,16 @@ public class ContatoService {
     private final ContatoRepository contatos;
     private final UsuarioRepository usuarios;
     private final IntegranteRepository integrantes;
+    private final TarefaRepository tarefas;
     private final DocumentoRepository documentos;
 
     public ContatoService(ContatoRepository contatos, UsuarioRepository usuarios,
-                          IntegranteRepository integrantes, DocumentoRepository documentos) {
+                          IntegranteRepository integrantes, DocumentoRepository documentos,
+                          TarefaRepository tarefas) {
         this.contatos = contatos;
         this.usuarios = usuarios;
         this.integrantes = integrantes;
+        this.tarefas = tarefas;
         this.documentos = documentos;
     }
 
@@ -72,6 +76,7 @@ public class ContatoService {
                     + (docs == 1 ? " documento" : " documentos") + ". Exclua os documentos antes de apagar a pessoa.");
         }
         List<Integrante> naEquipe = integrantes.findByContatoId(contatoId);
+        naEquipe.forEach(i -> tarefas.soltarResponsavel(i.getId()));
         integrantes.deleteAll(naEquipe);
         contatos.delete(contato);
     }

@@ -10,6 +10,7 @@
                th:text="'Prazo final: ' + ${#temporals.format(projeto.prazoFinal, 'dd/MM/yyyy')}">Prazo</p>
         </div>
         <div class="acoes">
+            <a class="botao" th:href="@{/projetos/{id}/tarefas(id=${projeto.id})}">Tarefas</a>
             <a class="botao sec" th:href="@{/projetos/{id}/editais(id=${projeto.id})}">Editais</a>
             <a class="botao sec" th:href="@{/projetos/{id}/documentos(id=${projeto.id})}">Documentos</a>
             <a class="botao sec" th:if="${gestor}" th:href="@{/projetos/{id}/duplicar(id=${projeto.id})}">Duplicar</a>
@@ -22,15 +23,35 @@
         <p class="descricao" th:text="${projeto.descricao}">Descrição</p>
     </div>
 
-    <h2><span class="indice" aria-hidden="true">01</span>Equipe</h2>
-    <table class="tabela">
+    <a class="progresso-faixa link" th:href="@{/projetos/{id}/tarefas(id=${projeto.id})}" th:with="pg=${progresso}">
+        <div class="progresso-numero"><span th:text="${pg.percentual()}">0</span><small>%</small></div>
+        <div class="progresso-corpo">
+            <div class="barra-progresso" role="progressbar" aria-label="Progresso do projeto"
+                 th:attr="aria-valuenow=${pg.percentual()}" aria-valuemin="0" aria-valuemax="100">
+                <span th:style="'width:' + ${pg.percentual()} + '%'"></span>
+            </div>
+            <p class="suave" th:text="${pg.total == 0} ? 'Nenhuma tarefa ainda. Abra o quadro para planejar o projeto.'
+                : ${pg.feitas} + ' de ' + ${pg.total} + ' tarefas feitas · ' + ${pg.abertas()} + ' em aberto'">0 de 0</p>
+        </div>
+        <span class="seta" aria-hidden="true">→</span>
+    </a>
+
+    <div class="secao-titulo">
+        <h2><span class="indice" aria-hidden="true">01</span>Equipe</h2>
+        <span class="ajuda mt-0" th:if="${gestor}">Arraste pela alça ⠿ para mudar a ordem.</span>
+    </div>
+    <table class="tabela equipe">
         <caption class="so-leitor">Equipe do projeto</caption>
+        <thead>
         <tr>
             <th scope="col">Pessoa</th><th scope="col">Contato</th><th scope="col">Funções</th>
             <th scope="col">Acesso ao sistema</th><th scope="col"></th>
         </tr>
-        <tr th:each="l : ${equipe.linhas}">
+        </thead>
+        <tbody th:attr="data-ordenavel=${gestor} ? 'equipe' : null,data-url=${gestor} ? @{/projetos/{id}/equipe/ordem(id=${projeto.id})} : null">
+        <tr th:each="l : ${equipe.linhas}" th:attr="data-id=${l.integrante.id}">
             <td>
+                <button type="button" class="alca" th:if="${gestor}" th:attr="aria-label='Mover ' + ${l.integrante.nome} + ' (setas para cima e para baixo)'">⠿</button>
                 <span th:text="${l.integrante.nome}">Pessoa</span>
                 <span class="selo" th:if="${l.integrante.contato != null}">só você vê</span>
             </td>
@@ -40,7 +61,28 @@
             </td>
             <td>
                 <span class="selo" th:each="f : ${l.integrante.funcoes}" th:text="${f.nome}">Função</span>
-                <span class="suave" th:if="${#sets.isEmpty(l.integrante.funcoes)}">—</span>
+                <span class="suave" th:if="${#sets.isEmpty(l.integrante.funcoes)} and ${!l.podeMexer}">—</span>
+                <details class="seletor" th:if="${l.podeMexer}">
+                    <summary th:text="${#sets.isEmpty(l.integrante.funcoes)} ? '+ Escolher funções' : 'Mudar'"
+                             th:attr="aria-label='Funções de ' + ${l.integrante.nome}">Mudar</summary>
+                    <form class="seletor-painel" method="post"
+                          th:action="@{/projetos/{id}/integrantes/{iid}/funcoes(id=${projeto.id}, iid=${l.integrante.id})}">
+                        <input type="search" class="seletor-busca" placeholder="Buscar função…" data-filtro
+                               th:attr="aria-label='Buscar função para ' + ${l.integrante.nome}" autocomplete="off">
+                        <div class="seletor-lista" role="group" th:attr="aria-label='Funções de ' + ${l.integrante.nome}">
+                            <label th:each="o : ${equipe.funcoesDisponiveis}">
+                                <input type="checkbox" name="funcoes" th:value="${o.id}"
+                                       th:checked="${l.integrante.temFuncao(o.id)}">
+                                <span th:text="${o.nome}">Função</span>
+                            </label>
+                            <p class="seletor-vazio" hidden>Nenhuma função com esse nome. <a th:href="@{/pessoas}">Criar em Pessoas</a>.</p>
+                        </div>
+                        <div class="seletor-rodape">
+                            <span class="suave" data-contagem></span>
+                            <button class="botao pequeno" type="submit">Salvar</button>
+                        </div>
+                    </form>
+                </details>
             </td>
             <td>
                 <span th:each="pa : ${l.papeis}" class="papel">
@@ -55,7 +97,6 @@
             </td>
             <td>
                 <div class="acoes" th:if="${l.podeMexer}">
-                    <a class="botao sec pequeno" th:href="@{/projetos/{id}/integrantes/{iid}/funcoes(id=${projeto.id}, iid=${l.integrante.id})}">Funções</a>
                     <form th:if="${l.integrante.contato != null}" method="post"
                           th:action="@{/projetos/{id}/integrantes/{iid}/remover(id=${projeto.id}, iid=${l.integrante.id})}"
                           onsubmit="return confirm('Tirar esta pessoa da equipe?')">
@@ -64,6 +105,7 @@
                 </div>
             </td>
         </tr>
+        </tbody>
     </table>
 
     <!-- Gestores: colocar pessoas da própria agenda (sem acesso ao sistema) -->
@@ -81,7 +123,20 @@
                 <select id="contatoId" name="contatoId" required>
                     <option th:each="c : ${equipe.agendaDisponivel}" th:value="${c.id}" th:text="${c.nome}">Pessoa</option>
                 </select></div>
-            <p class="ajuda">Você escolhe as funções dela na tela seguinte, em "Funções".</p>
+            <div class="campo">
+                <label for="busca-funcao-nova">Funções (opcional)</label>
+                <div class="seletor-painel embutido">
+                    <input id="busca-funcao-nova" type="search" class="seletor-busca" placeholder="Buscar função…" data-filtro autocomplete="off">
+                    <div class="seletor-lista" role="group" aria-label="Funções da pessoa">
+                        <label th:each="o : ${equipe.funcoesDisponiveis}">
+                            <input type="checkbox" name="funcoes" th:value="${o.id}">
+                            <span th:text="${o.nome}">Função</span>
+                        </label>
+                        <p class="seletor-vazio" hidden>Nenhuma função com esse nome.</p>
+                    </div>
+                    <div class="seletor-rodape"><span class="suave" data-contagem></span></div>
+                </div>
+            </div>
             <div class="acoes"><button class="botao sec" type="submit">Colocar na equipe</button>
             <a class="botao sec" th:href="@{/contatos/novo}">Nova pessoa na agenda</a></div>
         </form>

@@ -11,15 +11,19 @@ public class HomeController {
 
     private final ProjetoService projetos;
     private final AlertaService alertas;
+    private final br.edu.aesa.sgc.tarefa.TarefaService tarefas;
 
-    public HomeController(ProjetoService projetos, AlertaService alertas) {
+    public HomeController(ProjetoService projetos, AlertaService alertas, br.edu.aesa.sgc.tarefa.TarefaService tarefas) {
         this.projetos = projetos;
         this.alertas = alertas;
+        this.tarefas = tarefas;
     }
 
     @GetMapping("/")
     public String home(Authentication auth, Model model) {
-        model.addAttribute("projetos", projetos.listarDoUsuario(auth.getName()));
+        var lista = projetos.listarDoUsuario(auth.getName());
+        model.addAttribute("projetos", lista);
+        model.addAttribute("progressos", tarefas.progressos(lista.stream().map(Projeto::getId).toList()));
         model.addAttribute("alertas", alertas.alertasDe(auth.getName()));
         return "home";
     }

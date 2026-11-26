@@ -8,6 +8,7 @@ import br.edu.aesa.sgc.contato.ContatoRepository;
 import br.edu.aesa.sgc.documento.DocumentoRepository;
 import br.edu.aesa.sgc.historico.HistoricoService;
 import br.edu.aesa.sgc.historico.Visibilidade;
+import br.edu.aesa.sgc.tarefa.TarefaRepository;
 import br.edu.aesa.sgc.usuario.Usuario;
 import br.edu.aesa.sgc.usuario.UsuarioRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -35,7 +36,7 @@ public class EquipeService {
     }
 
     public record Painel(Projeto projeto, List<Linha> linhas, boolean podeEditar, boolean gestor,
-                         List<Contato> agendaDisponivel) { }
+                         List<Contato> agendaDisponivel, List<Opcao> funcoesDisponiveis) { }
 
     public record PainelFuncoes(Projeto projeto, Integrante integrante, List<Opcao> opcoes, Set<Long> escolhidas) { }
 
@@ -46,10 +47,11 @@ public class EquipeService {
     private final ContatoRepository contatos;
     private final CatalogoService catalogo;
     private final DocumentoRepository documentos;
+    private final TarefaRepository tarefas;
 
     public EquipeService(ProjetoService projetos, UsuarioRepository usuarios, HistoricoService historico,
                          IntegranteRepository integrantes, ContatoRepository contatos, CatalogoService catalogo,
-                         DocumentoRepository documentos) {
+                         DocumentoRepository documentos, TarefaRepository tarefas) {
         this.projetos = projetos;
         this.usuarios = usuarios;
         this.historico = historico;
@@ -57,6 +59,7 @@ public class EquipeService {
         this.contatos = contatos;
         this.catalogo = catalogo;
         this.documentos = documentos;
+        this.tarefas = tarefas;
     }
 
     // ---------- tela ----------
@@ -81,7 +84,8 @@ public class EquipeService {
         List<Contato> agenda = gestor
                 ? contatos.daAgendaDe(eu).stream().filter(c -> !jaNaEquipe.contains(c.getId())).toList()
                 : List.of();
-        return new Painel(projeto, linhas, criador, gestor, agenda);
+        List<Opcao> funcoes = gestor ? catalogo.disponiveisNoProjeto(TipoOpcao.FUNCAO, projeto, eu) : List.of();
+        return new Painel(projeto, linhas, criador, gestor, agenda, funcoes);
     }
 
     @Transactional(readOnly = true)
@@ -142,8 +146,34 @@ public class EquipeService {
             throw new RegraDeNegocioException(alvo.getNome() + " tem " + docs
                     + (docs == 1 ? " documento" : " documentos") + " neste projeto. Exclua os documentos antes.");
         }
+        tarefas.soltarResponsavel(alvo.getId());
         projeto.removerContato(integranteId);
         historico.registrar(projeto, emailLogado, "tirou " + alvo.getNome() + " da equipe", Visibilidade.AUTOR);
+    }
+
+    // ---------- ordem da equipe ----------
+
+    /**
+     * Grava a ordem da tabela da equipe, escolhida arrastando. Recebe os ids na ordem nova, só dos integrantes
+     * que quem está mexendo enxerga; os outros (agendas de outras pessoas) continuam nos lugares em que estavam.
+     */
+    public void reordenar(Long projetoId, List<Long> idsNaOrdem, String emailLogado) {
+        gestorDe(projetoId, emailLogado);
+        Long eu = usuario(emailLogado).getId();
+        List<Integrante> atual = integrantes.doProjeto(projetoId);
+        List<Integrante> visiveis = atual.stream().filter(i -> i.temLogin() || i.ehContatoDe(eu)).toList();
+        java.util.Map<Long, Integrante> porId = visiveis.stream()
+                .collect(Collectors.toMap(Integrante::getId, i -> i));
+        List<Long> pedidos = idsNaOrdem == null ? List.of() : idsNaOrdem.stream().distinct().toList();
+        if (pedidos.size() != visiveis.size() || !porId.keySet().containsAll(pedidos)) {
+            throw new RegraDeNegocioException("A equipe mudou enquanto você arrumava. Recarregue a página e tente de novo.");
+        }
+        java.util.Iterator<Long> novaOrdem = pedidos.iterator();
+        for (int i = 0; i < atual.size(); i++) {
+            Integrante lugar = atual.get(i);
+            Integrante quem = porId.containsKey(lugar.getId()) ? porId.get(novaOrdem.next()) : lugar;
+            quem.posicionar(i);
+        }
     }
 
     // ---------- funções (valem para os dois tipos de pessoa) ----------

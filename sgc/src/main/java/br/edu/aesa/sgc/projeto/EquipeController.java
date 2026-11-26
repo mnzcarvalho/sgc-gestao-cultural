@@ -70,6 +70,20 @@ public class EquipeController {
         return "redirect:/projetos/" + id;
     }
 
+    /** Ordem nova da equipe, mandada pelo script ao arrastar uma linha. */
+    @PostMapping(value = "/projetos/{id}/equipe/ordem", headers = "X-SGC-Script")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public org.springframework.http.ResponseEntity<String> reordenar(@PathVariable Long id,
+                                                                     @RequestParam(required = false) List<Long> ids,
+                                                                     Authentication auth) {
+        try {
+            equipe.reordenar(id, ids, auth.getName());
+            return org.springframework.http.ResponseEntity.noContent().build();
+        } catch (RegraDeNegocioException e) {
+            return org.springframework.http.ResponseEntity.unprocessableEntity().body(e.getMessage());
+        }
+    }
+
     @GetMapping("/projetos/{id}/integrantes/{integranteId}/funcoes")
     public String funcoes(@PathVariable Long id, @PathVariable Long integranteId, Authentication auth, Model model,
                           RedirectAttributes flash) {

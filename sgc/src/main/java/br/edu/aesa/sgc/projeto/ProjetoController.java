@@ -15,16 +15,20 @@ public class ProjetoController {
 
     private final ProjetoService service;
     private final EquipeService equipe;
+    private final br.edu.aesa.sgc.tarefa.TarefaService tarefas;
 
-    public ProjetoController(ProjetoService service, EquipeService equipe) {
+    public ProjetoController(ProjetoService service, EquipeService equipe, br.edu.aesa.sgc.tarefa.TarefaService tarefas) {
         this.service = service;
         this.equipe = equipe;
+        this.tarefas = tarefas;
     }
 
     /** Lista só os projetos em que a pessoa logada participa. */
     @GetMapping("/projetos")
     public String lista(Authentication auth, Model model) {
-        model.addAttribute("projetos", service.listarDoUsuario(auth.getName()));
+        var lista = service.listarDoUsuario(auth.getName());
+        model.addAttribute("projetos", lista);
+        model.addAttribute("progressos", tarefas.progressos(lista.stream().map(Projeto::getId).toList()));
         return "projetos";
     }
 
@@ -62,6 +66,7 @@ public class ProjetoController {
         model.addAttribute("equipe", painel);
         model.addAttribute("podeEditar", painel.podeEditar());
         model.addAttribute("gestor", painel.gestor());
+        model.addAttribute("progresso", tarefas.progressos(java.util.List.of(id)).get(id));
         return "projeto";
     }
 
