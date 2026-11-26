@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Edital de Pernambuco', 'editais-pe', ~{::main})}">
+<body>
+<main th:with="i=${d.item}, e=${d.item.edital}">
+    <p class="trilha-volta"><a th:href="@{/editais-pe}">← Editais de Pernambuco</a></p>
+
+    <div class="ep-cabeca">
+        <div th:replace="~{fragments/editais-pe :: data(${i})}"></div>
+        <div>
+            <h1 class="ep-titulo" th:text="${e.tituloExibicao}">Título do edital</h1>
+            <p class="subtitulo">
+                <span th:text="${e.orgaoExibicao}">Órgão</span>
+                <th:block th:if="${e.municipio != null}"> · <span th:text="${e.municipio}">Cidade</span></th:block>
+            </p>
+            <div class="ep-selos">
+                <span class="selo" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Aberto</span>
+                <span class="selo novo" th:if="${i.novo}">Novo</span>
+                <span class="selo" th:if="${e.mecanismo != 'Outro'}" th:text="${e.mecanismo}">PNAB</span>
+                <span class="selo leve" th:if="${e.tipo != null}" th:text="${e.tipo}">Edital</span>
+                <span class="selo leve" th:if="${!e.ativo}">Não aparece mais na fonte</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="acoes ep-acoes">
+        <a class="botao" th:if="${e.link != null}" th:href="${e.link}" target="_blank" rel="noopener noreferrer">
+            Ver edital e se inscrever <span aria-hidden="true">↗</span></a>
+        <form method="post" th:action="@{/editais-pe/{id}/salvar(id=${e.id})}">
+            <input type="hidden" name="voltar" th:value="@{/editais-pe/{id}(id=${e.id})}">
+            <button class="botao sec" type="submit" th:text="${i.salvo} ? '★ Salvo' : '☆ Salvar para acompanhar'">Salvar</button>
+        </form>
+    </div>
+
+    <dl class="ep-fatos">
+        <div><dt>Inscrições</dt>
+            <dd>
+                <th:block th:if="${e.inscricoesDesde != null}" th:text="${#temporals.format(e.inscricoesDesde, 'dd/MM/yyyy')} + ' a '">01/11/2026 a</th:block>
+                <th:block th:if="${e.inscricoesAte != null}" th:text="${#temporals.format(e.inscricoesAte, 'dd/MM/yyyy HH:mm')}">27/11/2026</th:block>
+                <th:block th:if="${e.inscricoesAte == null}">sem data para acabar</th:block>
+                <small><span th:replace="~{fragments/editais-pe :: falta(${i})}"></span></small>
+            </dd></div>
+        <div><dt>Valor total</dt><dd><span th:replace="~{fragments/editais-pe :: valor(${e.valor})}"></span></dd></div>
+        <div><dt>Vagas</dt><dd th:text="${e.vagas != null} ? ${e.vagas} : 'Não informado'">10</dd></div>
+        <div><dt>Quem pode se inscrever</dt>
+            <dd th:text="${#lists.isEmpty(e.listaProponentes)} ? 'Veja no edital' : ${#strings.listJoin(e.listaProponentes, ', ')}">MEI</dd></div>
+        <div><dt>Abrangência</dt><dd th:text="${e.abrangencia == 'Outro'} ? 'Não identificada' : ${e.abrangencia}">Estadual</dd></div>
+        <div><dt>Fonte</dt><dd th:text="${e.fonte == 'MAPA_PE'} ? 'Mapa Cultural de Pernambuco' : (${e.fonte == 'MAPA_PAULISTA'} ? 'Mapa Cultural de Paulista' : 'Mapa Cultural de Petrolina')">Mapa</dd></div>
+    </dl>
+
+    <div class="ep-areas" th:unless="${#lists.isEmpty(e.listaAreas)}">
+        <span class="selo leve" th:each="a : ${e.listaAreas}" th:text="${a}">Música</span>
+    </div>
+
+    <h2><span class="indice" aria-hidden="true">01</span>Sobre o edital</h2>
+    <p class="descricao" th:if="${e.descricao != null}" th:text="${e.descricao}">Descrição</p>
+    <p class="vazio" th:if="${e.descricao == null}">A fonte não trouxe descrição. Abra o edital oficial para ler as regras.</p>
+
+    <h2><span class="indice" aria-hidden="true">02</span>Levar para um projeto</h2>
+    <p class="ajuda">Cria o edital no projeto com nome, órgão, prazo e link já preenchidos. Lá você lista os documentos exigidos e
+        o sistema confere o que a equipe já enviou.</p>
+    <p class="vazio" th:if="${#lists.isEmpty(d.projetosGestor)}">
+        Você não é criador nem gerente de nenhum projeto. <a th:href="@{/projetos/novo}">Criar um projeto</a>.
+    </p>
+    <form class="cartao linha" method="post" th:action="@{/editais-pe/{id}/projeto(id=${e.id})}"
+          th:unless="${#lists.isEmpty(d.projetosGestor)}">
+        <div class="campo"><label for="projetoId">Projeto</label>
+            <select id="projetoId" name="projetoId" required>
+                <option th:each="p : ${d.projetosGestor}" th:value="${p.id}" th:text="${p.nome}">Projeto</option>
+            </select></div>
+        <button class="botao" type="submit">Continuar</button>
+    </form>
+
+    <th:block th:unless="${#lists.isEmpty(d.parecidos)}">
+        <h2><span class="indice" aria-hidden="true">03</span>Parecidos e abertos</h2>
+        <ol class="lista-editais compacta">
+            <li class="ep" th:each="p : ${d.parecidos}">
+                <div th:replace="~{fragments/editais-pe :: data(${p})}"></div>
+                <div class="ep-corpo">
+                    <h3><a th:href="@{/editais-pe/{id}(id=${p.edital.id})}" th:text="${p.edital.tituloExibicao}">Título</a></h3>
+                    <p class="ep-orgao" th:text="${p.edital.orgaoExibicao}">Órgão</p>
+                </div>
+                <div class="ep-lado"><span th:replace="~{fragments/editais-pe :: falta(${p})}"></span></div>
+            </li>
+        </ol>
+    </th:block>
+</main>
+</body>
+</html>

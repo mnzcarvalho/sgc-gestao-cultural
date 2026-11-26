@@ -5,6 +5,8 @@
 <main>
     <h1 th:text="${titulo}">Edital</h1>
     <p class="subtitulo">Projeto <span th:text="${projeto.nome}">Projeto</span></p>
+    <p class="msg" th:if="${origem != null}">Dados trazidos do <span th:text="${origem.fonte == 'MAPA_PE' ? 'Mapa Cultural de Pernambuco' : 'Mapa Cultural municipal'}">Mapa Cultural</span>.
+        Confira, acrescente os documentos exigidos (estão no edital) e salve.</p>
     <form class="cartao" th:action="@{${acao}}" th:object="${editalForm}" method="post">
         <div class="campo"><label for="nome">Nome do edital</label>
             <input id="nome" type="text" th:field="*{nome}">

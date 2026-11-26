@@ -446,9 +446,63 @@
         }
     });
 
+    // ---------- editais de PE: filtros aplicam sozinhos, estrela salva sem recarregar ----------
+
+    function iniciarFiltros(form) {
+        // selects e caixa de marcar enviam na hora; a busca de texto envia ao parar de digitar
+        form.addEventListener('change', ev => {
+            if (ev.target.matches('select, input[type="checkbox"]')) form.requestSubmit();
+        });
+        const busca = form.querySelector('input[type="search"]');
+        let espera;
+        busca?.addEventListener('input', () => {
+            clearTimeout(espera);
+            espera = setTimeout(() => form.requestSubmit(), 450);
+        });
+        // ao voltar com a página já filtrada pela busca, o cursor continua no campo
+        if (busca && new URLSearchParams(location.search).has('q') && document.referrer.includes('/editais-pe')) {
+            busca.focus();
+            busca.setSelectionRange(busca.value.length, busca.value.length);
+        }
+    }
+
+    document.addEventListener('submit', ev => {
+        const form = ev.target;
+        if (!form.matches('.form-estrela')) return;
+        ev.preventDefault();
+        enviarEstrela(form);
+    });
+
+    // a estrela usa a resposta "salvo"/"removido" para trocar o estado
+    function enviarEstrela(form) {
+        const botao = form.querySelector('.estrela');
+        const token = document.querySelector('meta[name="csrf"]')?.content;
+        const cabecalho = document.querySelector('meta[name="csrf-cabecalho"]')?.content;
+        const headers = { 'X-SGC-Script': '1' };
+        if (token && cabecalho) headers[cabecalho] = token;
+        fetch(form.action, { method: 'POST', headers, credentials: 'same-origin' })
+            .then(r => (r.ok ? r.text() : Promise.reject()))
+            .then(estado => {
+                const salvo = estado === 'salvo';
+                botao.classList.toggle('salvo', salvo);
+                botao.setAttribute('aria-pressed', String(salvo));
+                const rotulo = salvo ? 'Remover dos salvos' : 'Salvar edital';
+                botao.setAttribute('aria-label', rotulo);
+                botao.title = salvo ? 'Remover dos salvos' : 'Salvar para acompanhar';
+                if (salvo && !menosMovimento.matches) {
+                    botao.classList.remove('pulsar');
+                    void botao.offsetWidth;
+                    botao.classList.add('pulsar');
+                }
+                avisar(salvo ? 'Edital salvo. Você recebe alerta perto do prazo.' : 'Removido dos salvos.');
+            })
+            .catch(() => form.submit());
+    }
+
     // ---------- início ----------
 
     document.querySelectorAll('[data-quadro]').forEach(iniciarQuadro);
     document.querySelectorAll('tbody[data-ordenavel]').forEach(iniciarEquipe);
     document.querySelectorAll('[data-filtro]').forEach(iniciarSeletor);
+    document.querySelectorAll('form[data-auto-envio]').forEach(iniciarFiltros);
 })();

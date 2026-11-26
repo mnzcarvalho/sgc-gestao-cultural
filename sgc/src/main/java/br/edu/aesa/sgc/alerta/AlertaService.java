@@ -10,6 +10,8 @@ import br.edu.aesa.sgc.projeto.Participacao;
 import br.edu.aesa.sgc.projeto.Projeto;
 import br.edu.aesa.sgc.projeto.ParticipacaoRepository;
 import br.edu.aesa.sgc.projeto.ProjetoRepository;
+import br.edu.aesa.sgc.editalpe.EditalSalvo;
+import br.edu.aesa.sgc.editalpe.EditalSalvoRepository;
 import br.edu.aesa.sgc.tarefa.Tarefa;
 import br.edu.aesa.sgc.tarefa.TarefaRepository;
 import br.edu.aesa.sgc.usuario.UsuarioRepository;
@@ -43,10 +45,11 @@ public class AlertaService {
     private final EditalRepository editais;
     private final Clock relogio;
     private final TarefaRepository tarefas;
+    private final EditalSalvoRepository editaisSalvos;
 
     public AlertaService(UsuarioRepository usuarios, ParticipacaoRepository participacoes, ProjetoRepository projetos,
                          DocumentoRepository documentos, EditalRepository editais, Clock relogio,
-                         TarefaRepository tarefas) {
+                         TarefaRepository tarefas, EditalSalvoRepository editaisSalvos) {
         this.usuarios = usuarios;
         this.participacoes = participacoes;
         this.projetos = projetos;
@@ -54,6 +57,7 @@ public class AlertaService {
         this.editais = editais;
         this.relogio = relogio;
         this.tarefas = tarefas;
+        this.editaisSalvos = editaisSalvos;
     }
 
     public List<Alerta> alertasDe(String emailLogado) {
@@ -70,11 +74,20 @@ public class AlertaService {
                 idsGestor.add(pa.getProjeto().getId());
             }
         }
-        if (idsProjetos.isEmpty()) {
-            return List.of();
+        List<Alerta> alertas = new ArrayList<>();
+
+        // editais públicos salvos: avisa na última semana de inscrições
+        java.time.LocalDateTime agora = java.time.LocalDateTime.now(relogio);
+        for (EditalSalvo s : editaisSalvos.terminandoEntre(usuarioId, agora, agora.plusDays(DIAS_DE_AVISO_TAREFA))) {
+            LocalDate fim = s.getEdital().getInscricoesAte().toLocalDate();
+            alertas.add(new Alerta("Edital PE", "Inscrições de " + s.getEdital().getTitulo() + " " + quandoInscricao(fim, hoje),
+                    "/editais-pe/" + s.getEdital().getId(), SituacaoPrazo.PROXIMO, fim));
         }
 
-        List<Alerta> alertas = new ArrayList<>();
+        if (idsProjetos.isEmpty()) {
+            alertas.sort(Comparator.comparing(Alerta::data));
+            return alertas;
+        }
 
         // documentos vencidos há mais de 90 dias deixam de alertar (senão alertariam para sempre)
         for (Documento d : documentos.comValidadeEntre(idsProjetos, hoje.minusDays(DIAS_DE_VENCIDOS), limite)) {

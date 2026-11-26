@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- Peças reaproveitadas pelas telas de editais públicos. -->
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<body>
+
+<!-- Bloco de data: dia grande e mês em mono; "∞" para fluxo contínuo -->
+<div th:fragment="data(item)" class="ep-data" th:with="ate=${item.edital.inscricoesAte},
+        meses=${ {'jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'} }"
+     th:classappend="${item.situacao.name() == 'ENCERRANDO'} ? 'urgente' : (${item.situacao.name() == 'ENCERRADA'} ? 'passado' : '')">
+    <th:block th:if="${ate != null}">
+        <span class="ep-dia" th:text="${#temporals.format(ate, 'dd')}">27</span>
+        <span class="ep-mes" th:text="${meses[ate.monthValue - 1]} + ' ' + ${#temporals.format(ate, 'yy')}">nov 26</span>
+    </th:block>
+    <th:block th:if="${ate == null}">
+        <span class="ep-dia">∞</span>
+        <span class="ep-mes">contínuo</span>
+    </th:block>
+</div>
+
+<!-- Quanto falta, em palavras -->
+<span th:fragment="falta(item)" class="ep-falta" th:switch="${true}">
+    <th:block th:case="${item.situacao.name() == 'ENCERRADA'}">Encerrado</th:block>
+    <th:block th:case="${item.situacao.name() == 'FUTURA'}"
+              th:text="'Abre em ' + ${#temporals.format(item.edital.inscricoesDesde, 'dd/MM')}">Abre em 01/12</th:block>
+    <th:block th:case="${item.diasRestantes == null}">Sem data para acabar</th:block>
+    <th:block th:case="${item.diasRestantes == 0}">Termina hoje</th:block>
+    <th:block th:case="${item.diasRestantes == 1}">Termina amanhã</th:block>
+    <th:block th:case="*" th:text="'Faltam ' + ${item.diasRestantes} + ' dias'">Faltam 10 dias</th:block>
+</span>
+
+<!-- Valor em reais, sem centavos -->
+<span th:fragment="valor(v)" class="ep-valor">
+    <th:block th:if="${v != null}" th:text="'R$ ' + ${#numbers.formatDecimal(v, 1, 'POINT', 0, 'COMMA')}">R$ 10.000</th:block>
+    <th:block th:if="${v == null}">Valor não informado</th:block>
+</span>
+
+</body>
+</html>

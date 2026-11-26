@@ -12,11 +12,14 @@ public class HomeController {
     private final ProjetoService projetos;
     private final AlertaService alertas;
     private final br.edu.aesa.sgc.tarefa.TarefaService tarefas;
+    private final br.edu.aesa.sgc.editalpe.EditaisPeService editaisPe;
 
-    public HomeController(ProjetoService projetos, AlertaService alertas, br.edu.aesa.sgc.tarefa.TarefaService tarefas) {
+    public HomeController(ProjetoService projetos, AlertaService alertas, br.edu.aesa.sgc.tarefa.TarefaService tarefas,
+                          br.edu.aesa.sgc.editalpe.EditaisPeService editaisPe) {
         this.projetos = projetos;
         this.alertas = alertas;
         this.tarefas = tarefas;
+        this.editaisPe = editaisPe;
     }
 
     @GetMapping("/")
@@ -25,6 +28,7 @@ public class HomeController {
         model.addAttribute("projetos", lista);
         model.addAttribute("progressos", tarefas.progressos(lista.stream().map(Projeto::getId).toList()));
         model.addAttribute("alertas", alertas.alertasDe(auth.getName()));
+        model.addAttribute("editaisPe", editaisPe.resumoHome(auth.getName()));
         return "home";
     }
 }

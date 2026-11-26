@@ -20,7 +20,25 @@
     </div>
     </div>
 
-    <h2><span class="indice" aria-hidden="true">02</span>Meus projetos</h2>
+    <th:block th:if="${editaisPe.abertos > 0}">
+    <div class="secao-titulo">
+        <h2><span class="indice" aria-hidden="true">02</span>Editais abertos em PE</h2>
+        <a class="botao sec pequeno" th:href="@{/editais-pe}"
+           th:text="'Ver os ' + ${editaisPe.abertos} + (${editaisPe.novosNaSemana > 0} ? ' · ' + ${editaisPe.novosNaSemana} + ' novos' : '')">Ver todos</a>
+    </div>
+    <ol class="lista-editais compacta">
+        <li class="ep" th:each="i : ${editaisPe.encerrandoPrimeiro}">
+            <div th:replace="~{fragments/editais-pe :: data(${i})}"></div>
+            <div class="ep-corpo">
+                <h3><a th:href="@{/editais-pe/{id}(id=${i.edital.id})}" th:text="${i.edital.tituloExibicao}">Título</a></h3>
+                <p class="ep-orgao" th:text="${i.edital.orgaoExibicao}">Órgão</p>
+            </div>
+            <div class="ep-lado"><span th:replace="~{fragments/editais-pe :: falta(${i})}"></span></div>
+        </li>
+    </ol>
+    </th:block>
+
+    <h2><span class="indice" aria-hidden="true" th:text="${editaisPe.abertos > 0} ? '03' : '02'">02</span>Meus projetos</h2>
     <p class="vazio" th:if="${#lists.isEmpty(projetos)}">
         Você ainda não participa de nenhum projeto. <a th:href="@{/projetos/novo}">Crie o primeiro</a>.
     </p>

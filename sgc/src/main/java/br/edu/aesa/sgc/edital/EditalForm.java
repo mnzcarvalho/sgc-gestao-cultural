@@ -39,6 +39,20 @@ public record EditalForm(
         return new EditalForm("", "", null, "", "");
     }
 
+    /** Pré-preenche com um edital público. Prazo que já passou (ou fluxo contínuo) fica em branco para a pessoa decidir. */
+    public static EditalForm dePublico(br.edu.aesa.sgc.editalpe.EditalPublico p, LocalDate hoje) {
+        LocalDate prazo = p.getInscricoesAte() == null ? null : p.getInscricoesAte().toLocalDate();
+        if (prazo != null && prazo.isBefore(hoje)) {
+            prazo = null;
+        }
+        return new EditalForm(cortar(p.getTitulo(), 160), cortar(p.getOrgao(), 160), prazo,
+                p.getLink() == null || p.getLink().length() > 500 ? "" : p.getLink(), "");
+    }
+
+    private static String cortar(String s, int max) {
+        return s == null ? "" : s.length() <= max ? s : s.substring(0, max);
+    }
+
     public static EditalForm de(Edital e) {
         return new EditalForm(e.getNome(), e.getOrgao(), e.getPrazoInscricao(), e.getLink(),
                 String.join("\n", e.getDocumentosExigidos()));

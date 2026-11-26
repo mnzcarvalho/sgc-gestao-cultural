@@ -13,9 +13,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class EditalController {
 
     private final EditalService service;
+    private final br.edu.aesa.sgc.editalpe.EditaisPeService editaisPe;
+    private final java.time.Clock relogio;
 
-    public EditalController(EditalService service) {
+    public EditalController(EditalService service, br.edu.aesa.sgc.editalpe.EditaisPeService editaisPe,
+                            java.time.Clock relogio) {
         this.service = service;
+        this.editaisPe = editaisPe;
+        this.relogio = relogio;
     }
 
     @GetMapping("/projetos/{projetoId}/editais")
@@ -25,9 +30,18 @@ public class EditalController {
     }
 
     @GetMapping("/projetos/{projetoId}/editais/novo")
-    public String novo(@PathVariable Long projetoId, Authentication auth, Model model) {
+    public String novo(@PathVariable Long projetoId, @RequestParam(required = false) Long origem,
+                       Authentication auth, Model model) {
         model.addAttribute("projeto", service.projetoParaCadastro(projetoId, auth.getName()));
-        model.addAttribute("editalForm", EditalForm.vazio());
+        EditalForm form = EditalForm.vazio();
+        if (origem != null) {
+            var publico = editaisPe.buscarPorId(origem);
+            if (publico.isPresent()) {
+                form = EditalForm.dePublico(publico.get(), java.time.LocalDate.now(relogio));
+                model.addAttribute("origem", publico.get());
+            }
+        }
+        model.addAttribute("editalForm", form);
         preparar(model, "Novo edital", "/projetos/" + projetoId + "/editais", "/projetos/" + projetoId + "/editais");
         return "edital-form";
     }
