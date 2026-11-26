@@ -24,6 +24,10 @@ public class Projeto {
 
     private LocalDate prazoFinal;
 
+    /** Teto da planilha orçamentária (normalmente o valor máximo do edital). Opcional. */
+    @Column(precision = 14, scale = 2)
+    private java.math.BigDecimal limiteOrcamento;
+
     @OneToMany(mappedBy = "projeto", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Participacao> participacoes = new ArrayList<>();
 
@@ -44,6 +48,11 @@ public class Projeto {
     public String getNome() { return nome; }
     public String getDescricao() { return descricao; }
     public LocalDate getPrazoFinal() { return prazoFinal; }
+    public java.math.BigDecimal getLimiteOrcamento() { return limiteOrcamento; }
+
+    public void definirLimiteOrcamento(java.math.BigDecimal limite) {
+        this.limiteOrcamento = limite;
+    }
     public List<Participacao> getParticipacoes() { return participacoes; }
     public java.util.Set<Integrante> getIntegrantes() { return integrantes; }
 

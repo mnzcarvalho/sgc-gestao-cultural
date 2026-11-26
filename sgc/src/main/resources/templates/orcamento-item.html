@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Item do orçamento', 'projetos', ~{::main})}">
+<body>
+<main>
+    <h1>Editar item</h1>
+    <p class="subtitulo">Orçamento do projeto
+        <a th:href="@{/projetos/{id}/orcamento(id=${item.projeto.id})}" th:text="${item.projeto.nome}">Projeto</a></p>
+    <form class="cartao" method="post" th:action="@{/orcamento/itens/{id}(id=${item.id})}">
+        <div class="campo"><label for="etapa">Etapa</label>
+            <select id="etapa" name="etapa" required>
+                <option th:each="e : ${etapas}" th:value="${e}" th:text="${e.rotulo}" th:selected="${e == item.etapa}">Produção</option>
+            </select></div>
+        <div class="campo"><label for="descricao">Descrição</label>
+            <input id="descricao" name="descricao" maxlength="160" required th:value="${item.descricao}"></div>
+        <div class="campo"><label for="quantidade">Quantidade</label>
+            <input id="quantidade" name="quantidade" inputmode="decimal" required
+                   th:value="${#strings.replace(item.quantidade.stripTrailingZeros().toPlainString(), '.', ',')}"></div>
+        <div class="campo"><label for="unidade">Unidade</label>
+            <input id="unidade" name="unidade" maxlength="30" th:value="${item.unidade}"></div>
+        <div class="campo"><label for="valorUnitario">Valor unitário (R$)</label>
+            <input id="valorUnitario" name="valorUnitario" inputmode="decimal" required
+                   th:value="${#numbers.formatDecimal(item.valorUnitario, 1, 'POINT', 2, 'COMMA')}"></div>
+        <div class="campo"><label for="justificativa">Justificativa</label>
+            <textarea id="justificativa" name="justificativa" maxlength="500" rows="3" th:text="${item.justificativa}"></textarea></div>
+        <div class="campo"><label for="referenciaPreco">Referência de preço</label>
+            <input id="referenciaPreco" name="referenciaPreco" maxlength="160" th:value="${item.referenciaPreco}"></div>
+        <div class="acoes">
+            <button class="botao" type="submit">Salvar</button>
+            <a class="botao sec" th:href="@{/projetos/{id}/orcamento(id=${item.projeto.id})}">Cancelar</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

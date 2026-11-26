@@ -12,7 +12,7 @@
             <span>Copiar a equipe (o criador antigo entra como gerente)</span></label>
         <label class="marcar"><input type="checkbox" name="copiarEditais" value="true">
             <span>Copiar os editais e suas listas de documentos</span></label>
-        <p class="ajuda mt-4">A descrição é copiada. O prazo final fica em branco e os documentos enviados não são copiados.</p>
+        <p class="ajuda mt-4">A descrição e o orçamento são copiados. O prazo final fica em branco e os documentos enviados não são copiados.</p>
         <div class="acoes">
             <button class="botao" type="submit">Duplicar</button>
             <a class="botao sec" th:href="@{/projetos/{id}(id=${projeto.id})}">Cancelar</a>

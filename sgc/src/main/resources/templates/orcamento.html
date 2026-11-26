@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Orçamento', 'projetos', ~{::main})}">
+<body>
+<main>
+    <div class="barra">
+        <div>
+            <h1>Orçamento</h1>
+            <p class="subtitulo">
+                Projeto <a th:href="@{/projetos/{id}(id=${p.projeto.id})}" th:text="${p.projeto.nome}">Projeto</a>
+                · planilha no formato pedido pelos editais (PNAB, Funcultura, LPG)
+            </p>
+        </div>
+        <div class="acoes nao-imprimir">
+            <a class="botao sec" th:href="@{/projetos/{id}/orcamento.csv(id=${p.projeto.id})}">Baixar planilha (CSV)</a>
+            <button class="botao sec" type="button" onclick="window.print()">Imprimir</button>
+            <a class="botao sec" th:href="@{/projetos/{id}(id=${p.projeto.id})}">Voltar ao projeto</a>
+        </div>
+    </div>
+
+    <!-- Total, teto e composição por etapa -->
+    <section class="orc-resumo">
+        <div class="orc-total">
+            <span class="orc-rotulo">Total do projeto</span>
+            <span class="orc-valor" th:text="'R$ ' + ${#numbers.formatDecimal(p.total, 1, 'POINT', 2, 'COMMA')}">R$ 0,00</span>
+            <span class="suave" th:text="${p.quantidadeItens} + (${p.quantidadeItens == 1} ? ' item' : ' itens')">0 itens</span>
+        </div>
+        <div class="orc-teto">
+            <th:block th:if="${p.limite != null}">
+                <span class="orc-rotulo">Teto
+                    <b th:text="'R$ ' + ${#numbers.formatDecimal(p.limite, 1, 'POINT', 2, 'COMMA')}">R$ 50.000,00</b></span>
+                <div class="barra-progresso" th:classappend="${p.passouDoLimite()} ? 'estourou'" role="progressbar"
+                     aria-label="Uso do teto" th:attr="aria-valuenow=${p.usoDoLimite}" aria-valuemin="0" aria-valuemax="100">
+                    <span th:style="'width:' + ${p.usoDoLimite > 100 ? 100 : p.usoDoLimite} + '%'"></span>
+                </div>
+                <p class="orc-aviso" th:classappend="${p.passouDoLimite()} ? 'ruim' : 'bom'"
+                   th:text="${p.passouDoLimite()}
+                        ? 'Passou do teto em R$ ' + ${#numbers.formatDecimal(p.diferenca.negate(), 1, 'POINT', 2, 'COMMA')} + '. Corte ou ajuste antes de inscrever.'
+                        : 'Cabe no teto. Sobram R$ ' + ${#numbers.formatDecimal(p.diferenca, 1, 'POINT', 2, 'COMMA')} + ' (' + ${p.usoDoLimite} + '% usado).'">Cabe</p>
+            </th:block>
+            <p class="suave" th:if="${p.limite == null}">Sem teto definido. Informe o valor máximo do edital para o sistema avisar se passar.</p>
+            <form class="linha orc-form-teto nao-imprimir" method="post" th:if="${p.podeEditar}"
+                  th:action="@{/projetos/{id}/orcamento/limite(id=${p.projeto.id})}">
+                <div class="campo"><label for="limite">Teto (R$)</label>
+                    <input id="limite" name="limite" inputmode="decimal" placeholder="ex.: 50.000,00"
+                           th:value="${p.limite != null} ? ${#numbers.formatDecimal(p.limite, 1, 'POINT', 2, 'COMMA')} : ''"></div>
+                <button class="botao sec pequeno" type="submit">Salvar teto</button>
+            </form>
+        </div>
+    </section>
+
+    <div class="orc-composicao" th:if="${p.total.signum() > 0}" aria-label="Composição do orçamento por etapa">
+        <div class="orc-barra">
+            <span th:each="g, st : ${p.grupos}" th:if="${g.subtotal.signum() > 0}"
+                  th:class="'tom-' + ${st.index}" th:style="'flex-grow:' + ${g.subtotal}"
+                  th:title="${g.etapa.rotulo} + ': ' + ${g.percentual} + '%'"></span>
+        </div>
+        <ul class="orc-legenda">
+            <li th:each="g, st : ${p.grupos}" th:if="${g.subtotal.signum() > 0}">
+                <i th:class="'tom-' + ${st.index}" aria-hidden="true"></i>
+                <span th:text="${g.etapa.rotulo}">Produção</span>
+                <b th:text="${g.percentual} + '%'">40%</b>
+            </li>
+        </ul>
+    </div>
+
+    <p class="vazio" th:if="${p.quantidadeItens == 0}">
+        Nenhum item ainda. Comece pelos cachês da equipe e pelo aluguel de equipamentos.
+    </p>
+
+    <!-- Uma tabela por etapa que tem itens -->
+    <section class="orc-etapa" th:each="g : ${p.grupos}" th:if="${!#lists.isEmpty(g.itens)}" th:id="'etapa-' + ${g.etapa}">
+        <div class="secao-titulo">
+            <h2 th:text="${g.etapa.rotulo}">Produção</h2>
+            <span class="orc-subtotal"><span th:text="'R$ ' + ${#numbers.formatDecimal(g.subtotal, 1, 'POINT', 2, 'COMMA')}">R$ 0</span>
+                <small th:text="${g.percentual} + '% do total'">0%</small></span>
+        </div>
+        <table class="tabela orc-tabela">
+            <caption class="so-leitor" th:text="'Itens de ' + ${g.etapa.rotulo}">Itens</caption>
+            <thead>
+            <tr><th scope="col">Item</th><th scope="col" class="num">Qtd.</th><th scope="col">Unidade</th>
+                <th scope="col" class="num">Valor unit.</th><th scope="col" class="num">Total</th>
+                <th scope="col" class="nao-imprimir" th:if="${p.podeEditar}"><span class="so-leitor">Ações</span></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="i : ${g.itens}">
+                <td>
+                    <span th:text="${i.descricao}">Cachê</span>
+                    <div class="suave orc-just" th:if="${i.justificativa != null}" th:text="${i.justificativa}">Justificativa</div>
+                    <div class="suave orc-ref" th:if="${i.referenciaPreco != null}" th:text="'Referência: ' + ${i.referenciaPreco}">Ref.</div>
+                </td>
+                <td class="num" th:text="${#strings.replace(i.quantidade.stripTrailingZeros().toPlainString(), '.', ',')}">1</td>
+                <td class="suave" th:text="${i.unidade}">unidade</td>
+                <td class="num" th:text="${#numbers.formatDecimal(i.valorUnitario, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                <td class="num forte" th:text="${#numbers.formatDecimal(i.total, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                <td class="nao-imprimir" th:if="${p.podeEditar}">
+                    <div class="acoes">
+                        <a class="botao sec pequeno" th:href="@{/orcamento/itens/{id}/editar(id=${i.id})}">Editar</a>
+                        <form method="post" th:action="@{/orcamento/itens/{id}/excluir(id=${i.id})}"
+                              onsubmit="return confirm('Tirar este item do orçamento?')">
+                            <button class="botao perigo pequeno" type="submit">Tirar</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Novo item -->
+    <form class="cartao orc-novo nao-imprimir" method="post" th:if="${p.podeEditar}"
+          th:action="@{/projetos/{id}/orcamento(id=${p.projeto.id})}">
+        <h3>Incluir item</h3>
+        <div class="orc-campos">
+            <div class="campo"><label for="etapa">Etapa</label>
+                <select id="etapa" name="etapa" required>
+                    <option th:each="e : ${etapas}" th:value="${e}" th:text="${e.rotulo}">Produção</option>
+                </select></div>
+            <div class="campo largo"><label for="descricao">Descrição</label>
+                <input id="descricao" name="descricao" maxlength="160" required placeholder="ex.: Cachê de músico"></div>
+            <div class="campo"><label for="quantidade">Quantidade</label>
+                <input id="quantidade" name="quantidade" inputmode="decimal" value="1" required></div>
+            <div class="campo"><label for="unidade">Unidade</label>
+                <input id="unidade" name="unidade" maxlength="30" placeholder="ex.: diária, cachê, mês" list="unidades"></div>
+            <div class="campo"><label for="valorUnitario">Valor unitário (R$)</label>
+                <input id="valorUnitario" name="valorUnitario" inputmode="decimal" required placeholder="ex.: 1.500,00"></div>
+            <div class="campo largo"><label for="justificativa">Justificativa (opcional)</label>
+                <input id="justificativa" name="justificativa" maxlength="500" placeholder="Por que este gasto é necessário"></div>
+            <div class="campo largo"><label for="referenciaPreco">Referência de preço (opcional)</label>
+                <input id="referenciaPreco" name="referenciaPreco" maxlength="160" placeholder="ex.: 3 orçamentos, tabela do sindicato"></div>
+        </div>
+        <datalist id="unidades">
+            <option value="unidade"></option><option value="cachê"></option><option value="diária"></option>
+            <option value="hora"></option><option value="mês"></option><option value="serviço"></option>
+            <option value="verba"></option><option value="pessoa"></option>
+        </datalist>
+        <button class="botao" type="submit">Incluir</button>
+    </form>
+    <p class="ajuda nao-imprimir" th:unless="${p.podeEditar}">Só o criador e os gerentes do projeto alteram o orçamento.</p>
+</main>
+</body>
+</html>

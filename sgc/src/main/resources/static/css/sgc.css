@@ -926,6 +926,67 @@ body.arrastando, body.arrastando * { cursor: grabbing !important; user-select: n
     .ep-cabeca { grid-template-columns: 1fr; gap: var(--s-2); }
 }
 
+/* ---------- Orçamento ---------- */
+.orc-resumo {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--s-6);
+    border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line);
+    padding: var(--s-5) 0; margin-bottom: var(--s-5);
+}
+.orc-rotulo { display: block; font-family: var(--mono); font-size: .6875rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: var(--s-2); }
+.orc-rotulo b { font-family: var(--font); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink); font-size: .9375rem; margin-left: 6px; }
+.orc-valor {
+    display: block; font-family: var(--serif); font-weight: 300; font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem);
+    line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums lining-nums; margin-bottom: var(--s-2);
+}
+.orc-teto .barra-progresso { margin: var(--s-2) 0; }
+.barra-progresso.estourou span { background: var(--bad); }
+.orc-aviso { margin: 0 0 var(--s-3); font-size: .9375rem; }
+.orc-aviso.ruim { color: var(--bad); }
+.orc-aviso.bom { color: var(--ok); }
+.orc-form-teto .campo input { max-width: 180px; min-height: 36px; }
+
+.orc-composicao { margin-bottom: var(--s-5); }
+.orc-barra { display: flex; height: 10px; border-radius: 999px; overflow: hidden; gap: 2px; background: var(--panel); }
+.orc-barra span { flex-basis: 0; min-width: 4px; }
+.orc-legenda { list-style: none; padding: 0; margin: var(--s-3) 0 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: .875rem; }
+.orc-legenda li { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.orc-legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.orc-legenda b { font-family: var(--mono); font-weight: 500; font-size: .75rem; color: var(--muted); }
+/* Seis tons da mesma família (tinta → urucum), legíveis sem depender só da cor: a legenda nomeia cada um */
+.tom-0 { background: #17140f; } .tom-1 { background: #c2410c; } .tom-2 { background: #e0895a; }
+.tom-3 { background: #8a7f70; } .tom-4 { background: #b9ad9b; } .tom-5 { background: #ddd3c3; }
+
+.orc-etapa .secao-titulo { margin-top: var(--s-6); }
+.orc-subtotal { font-family: var(--serif); font-size: 1.25rem; font-variant-numeric: tabular-nums lining-nums; }
+.orc-subtotal small { font-family: var(--mono); font-size: .6875rem; color: var(--muted); margin-left: var(--s-2); letter-spacing: .06em; }
+.orc-tabela .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.orc-tabela th.num { text-align: right; }
+.orc-tabela .forte { font-weight: 600; }
+.orc-tabela .acoes { flex-wrap: nowrap; }
+.orc-just, .orc-ref { font-size: .8125rem; margin-top: 2px; font-weight: 400; }
+.orc-ref { font-family: var(--mono); font-size: .6875rem; }
+.orc-novo { margin-top: var(--s-6); }
+.orc-novo h3 { margin-bottom: var(--s-4); }
+.orc-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--s-3) var(--s-4); }
+.orc-campos .campo { margin: 0 0 var(--s-2); }
+.orc-campos .campo.largo { grid-column: span 2; }
+.orc-campos .campo input, .orc-campos .campo select { max-width: none; width: 100%; }
+
+@media (max-width: 760px) {
+    .orc-resumo { grid-template-columns: 1fr; gap: var(--s-4); }
+    .orc-campos .campo.largo { grid-column: auto; }
+}
+
+/* ---------- Impressão: só o conteúdo, sem menu ---------- */
+@media print {
+    .menu, .topo, .avisos, .nao-imprimir, .aviso-flutuante { display: none !important; }
+    body { background: #fff; }
+    main { padding: 0; max-width: none; }
+    main > * { animation: none !important; }
+    .tabela, .cartao { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+}
+
 /* ---------- Movimento reduzido: menos e mais suave, não zero ---------- */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; }

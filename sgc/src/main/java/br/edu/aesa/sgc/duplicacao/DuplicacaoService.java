@@ -28,14 +28,17 @@ public class DuplicacaoService {
     private final EditalRepository editais;
     private final UsuarioRepository usuarios;
     private final HistoricoService historico;
+    private final br.edu.aesa.sgc.orcamento.OrcamentoService orcamento;
 
     public DuplicacaoService(ProjetoService projetos, ProjetoRepository projetoRepository,
-                             EditalRepository editais, UsuarioRepository usuarios, HistoricoService historico) {
+                             EditalRepository editais, UsuarioRepository usuarios, HistoricoService historico,
+                             br.edu.aesa.sgc.orcamento.OrcamentoService orcamento) {
         this.projetos = projetos;
         this.projetoRepository = projetoRepository;
         this.editais = editais;
         this.usuarios = usuarios;
         this.historico = historico;
+        this.orcamento = orcamento;
     }
 
     @Transactional(readOnly = true)
@@ -87,6 +90,7 @@ public class DuplicacaoService {
             }
         }
         copia = projetoRepository.save(copia);
+        orcamento.copiar(original, copia);
         historico.registrar(copia, emailLogado, "criou este projeto a partir de \"" + original.getNome() + "\"", Visibilidade.TODOS);
         historico.registrar(original, emailLogado, "duplicou o projeto como \"" + copia.getNome() + "\"", Visibilidade.TODOS);
 
