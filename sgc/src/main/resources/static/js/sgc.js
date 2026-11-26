@@ -516,10 +516,49 @@
         area.focus();
     });
 
+    // ---------- ficha técnica: copiar como texto simples ----------
+
+    document.addEventListener('click', ev => {
+        const botao = ev.target.closest('[data-copiar]');
+        if (!botao) return;
+        const alvo = document.querySelector(botao.dataset.copiar);
+        if (!alvo) return;
+        const blocos = [...alvo.querySelectorAll('.ficha-pessoa')].map(p => {
+            const nome = p.querySelector('h3').textContent.trim();
+            const funcoes = p.querySelector('.ficha-funcoes').textContent.replace(/\s+/g, ' ').trim();
+            const mini = p.querySelector('.ficha-mini')?.textContent.trim();
+            const link = p.querySelector('.ficha-link')?.textContent.trim();
+            return [`${nome} (${funcoes})`, mini, link].filter(Boolean).join('\n');
+        });
+        const texto = blocos.join('\n\n');
+        navigator.clipboard.writeText(texto)
+            .then(() => avisar('Ficha técnica copiada. Cole no formulário do edital.'))
+            .catch(() => avisar('Não foi possível copiar. Selecione o texto e copie à mão.', true));
+    });
+
+    // ---------- contador de caracteres em campos longos ----------
+
+    function iniciarContador(campo) {
+        const max = Number(campo.getAttribute('maxlength'));
+        if (!max) return;
+        const saida = document.createElement('span');
+        saida.className = 'contador-caracteres';
+        saida.setAttribute('aria-live', 'polite');
+        campo.insertAdjacentElement('afterend', saida);
+        const atualizar = () => {
+            const n = campo.value.length;
+            saida.textContent = `${n} de ${max} caracteres`;
+            saida.classList.toggle('perto', n > max * 0.9);
+        };
+        campo.addEventListener('input', atualizar);
+        atualizar();
+    }
+
     // ---------- início ----------
 
     document.querySelectorAll('[data-quadro]').forEach(iniciarQuadro);
     document.querySelectorAll('tbody[data-ordenavel]').forEach(iniciarEquipe);
     document.querySelectorAll('[data-filtro]').forEach(iniciarSeletor);
     document.querySelectorAll('form[data-auto-envio]').forEach(iniciarFiltros);
+    document.querySelectorAll('textarea[data-contador]').forEach(iniciarContador);
 })();

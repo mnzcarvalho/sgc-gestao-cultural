@@ -35,6 +35,19 @@ public class ContaController {
         return "redirect:/conta";
     }
 
+    @PostMapping("/conta/perfil")
+    public String perfil(@RequestParam(required = false) String miniCurriculo,
+                         @RequestParam(required = false) String linkPortfolio,
+                         Authentication auth, RedirectAttributes flash) {
+        try {
+            service.alterarPerfil(auth.getName(), miniCurriculo, linkPortfolio);
+            flash.addFlashAttribute("msg", "Perfil profissional atualizado.");
+        } catch (RegraDeNegocioException e) {
+            flash.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/conta";
+    }
+
     @PostMapping("/conta/senha")
     public String senha(@RequestParam String senhaAtual, @RequestParam String novaSenha,
                         @RequestParam String confirmacao, Authentication auth, RedirectAttributes flash) {

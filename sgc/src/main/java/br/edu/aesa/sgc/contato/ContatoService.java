@@ -58,13 +58,17 @@ public class ContatoService {
 
     public Contato criar(ContatoForm form, String emailLogado) {
         Usuario eu = usuario(emailLogado);
-        return contatos.save(new Contato(eu, Texto.limpar(form.nome()), vazioParaNulo(form.email()),
-                vazioParaNulo(form.telefone()), vazioParaNulo(form.observacao())));
+        Contato novo = new Contato(eu, Texto.limpar(form.nome()), vazioParaNulo(form.email()),
+                vazioParaNulo(form.telefone()), vazioParaNulo(form.observacao()));
+        novo.definirPerfil(vazioParaNulo(form.miniCurriculo()), vazioParaNulo(form.linkPortfolio()));
+        return contatos.save(novo);
     }
 
     public void editar(Long contatoId, ContatoForm form, String emailLogado) {
-        buscar(contatoId, emailLogado).atualizar(Texto.limpar(form.nome()), vazioParaNulo(form.email()),
+        Contato contato = buscar(contatoId, emailLogado);
+        contato.atualizar(Texto.limpar(form.nome()), vazioParaNulo(form.email()),
                 vazioParaNulo(form.telefone()), vazioParaNulo(form.observacao()));
+        contato.definirPerfil(vazioParaNulo(form.miniCurriculo()), vazioParaNulo(form.linkPortfolio()));
     }
 
     /** Apaga o contato e o tira dos projetos, mas só se ele não tiver documentos (para ninguém perder arquivos sem querer). */

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Ficha técnica', 'projetos', ~{::main})}">
+<body>
+<main>
+    <div class="barra">
+        <div>
+            <h1>Ficha técnica</h1>
+            <p class="subtitulo">
+                Projeto <a th:href="@{/projetos/{id}(id=${projeto.id})}" th:text="${projeto.nome}">Projeto</a>
+                · na ordem da equipe, pronta para colar no formulário do edital
+            </p>
+        </div>
+        <div class="acoes nao-imprimir">
+            <button class="botao" type="button" data-copiar="#ficha">Copiar como texto</button>
+            <button class="botao sec" type="button" onclick="window.print()">Imprimir</button>
+            <a class="botao sec" th:href="@{/projetos/{id}(id=${projeto.id})}">Voltar ao projeto</a>
+        </div>
+    </div>
+
+    <ol class="ficha" id="ficha">
+        <li class="ficha-pessoa" th:each="l : ${equipe.linhas}" th:with="i=${l.integrante}">
+            <div class="ficha-cabeca">
+                <h3 th:text="${i.nome}">Nome</h3>
+                <p class="ficha-funcoes">
+                    <th:block th:each="f, st : ${i.funcoes}"><span th:text="${f.nome}">Função</span><th:block th:unless="${st.last}"> · </th:block></th:block>
+                    <span class="suave" th:if="${#sets.isEmpty(i.funcoes)}">Sem função definida</span>
+                </p>
+            </div>
+            <p class="ficha-mini" th:if="${i.miniCurriculo != null}" th:text="${i.miniCurriculo}">Mini currículo</p>
+            <p class="ficha-falta nao-imprimir" th:if="${i.miniCurriculo == null}">
+                Sem mini currículo.
+                <a th:if="${i.usuario != null and i.usuario.email == eu}" th:href="@{/conta}">Escrever o meu</a>
+                <a th:if="${i.contato != null}" th:href="@{/contatos/{id}/editar(id=${i.contato.id})}">Escrever na agenda</a>
+                <th:block th:if="${i.usuario != null and i.usuario.email != eu}">A própria pessoa escreve em Minha conta.</th:block>
+            </p>
+            <p class="ficha-link" th:if="${i.linkPortfolio != null}">
+                <a th:href="${i.linkPortfolio}" th:text="${i.linkPortfolio}" target="_blank" rel="noopener noreferrer">https://</a>
+            </p>
+        </li>
+    </ol>
+    <p class="ajuda nao-imprimir">Para mudar a ordem, arraste as pessoas na tabela da equipe do projeto.</p>
+</main>
+</body>
+</html>

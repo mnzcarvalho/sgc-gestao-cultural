@@ -91,6 +91,8 @@ public class Integrante {
     public String getEmail() { return usuario != null ? usuario.getEmail() : contato.getEmail(); }
     public String getTelefone() { return contato != null ? contato.getTelefone() : null; }
     public String getObservacao() { return contato != null ? contato.getObservacao() : null; }
+    public String getMiniCurriculo() { return usuario != null ? usuario.getMiniCurriculo() : contato.getMiniCurriculo(); }
+    public String getLinkPortfolio() { return usuario != null ? usuario.getLinkPortfolio() : contato.getLinkPortfolio(); }
     public Set<Opcao> getFuncoes() { return funcoes; }
     public Integer getPosicao() { return posicao; }
 

@@ -13,7 +13,19 @@
         <button class="botao" type="submit">Salvar nome</button>
     </form>
 
-    <h2><span class="indice" aria-hidden="true">02</span>Trocar senha</h2>
+    <h2><span class="indice" aria-hidden="true">02</span>Perfil profissional</h2>
+    <p class="ajuda">Aparece na ficha técnica dos projetos de que você participa, pronta para colar nos editais.</p>
+    <form class="cartao" method="post" th:action="@{/conta/perfil}">
+        <div class="campo"><label for="miniCurriculo">Mini currículo</label>
+            <textarea id="miniCurriculo" name="miniCurriculo" rows="5" maxlength="1000" data-contador
+                      th:text="${usuario.miniCurriculo}"
+                      placeholder="Trajetória em poucas linhas: formação, trabalhos marcantes, prêmios."></textarea></div>
+        <div class="campo"><label for="linkPortfolio">Portfólio on-line</label>
+            <input id="linkPortfolio" type="url" name="linkPortfolio" maxlength="300" th:value="${usuario.linkPortfolio}" placeholder="https://"></div>
+        <button class="botao" type="submit">Salvar perfil</button>
+    </form>
+
+    <h2><span class="indice" aria-hidden="true">03</span>Trocar senha</h2>
     <form class="cartao" method="post" th:action="@{/conta/senha}">
         <div class="campo"><label for="senhaAtual">Senha atual</label>
             <input id="senhaAtual" type="password" name="senhaAtual" required autocomplete="current-password"></div>

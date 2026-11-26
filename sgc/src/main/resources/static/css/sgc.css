@@ -1021,6 +1021,28 @@ body.arrastando, body.arrastando * { cursor: grabbing !important; user-select: n
 .kit ul { margin: var(--s-2) 0; padding-left: 18px; font-size: .8125rem; color: var(--ink-2); }
 .kit .botao { align-self: flex-start; margin-top: auto; }
 
+/* ---------- Ficha técnica ---------- */
+.ficha { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); counter-reset: ficha; }
+.ficha-pessoa {
+    counter-increment: ficha; position: relative;
+    padding: var(--s-5) 0 var(--s-5) 56px; border-bottom: 1px solid var(--line);
+}
+.ficha-pessoa::before {
+    content: counter(ficha, decimal-leading-zero); position: absolute; left: 0; top: calc(var(--s-5) + 4px);
+    font-family: var(--mono); font-size: .75rem; color: var(--faint);
+}
+.ficha-cabeca { display: flex; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
+.ficha-cabeca h3 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.375rem; letter-spacing: -.01em; }
+.ficha-funcoes { margin: 0; font-family: var(--mono); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); }
+.ficha-funcoes .suave { text-transform: none; letter-spacing: 0; font-family: var(--font); color: var(--faint); }
+.ficha-mini { margin: var(--s-2) 0 0; max-width: 72ch; line-height: 1.65; white-space: pre-line; }
+.ficha-falta { margin: var(--s-2) 0 0; color: var(--faint); font-size: .9375rem; font-style: italic; }
+.ficha-falta a { font-style: normal; }
+.ficha-link { margin: var(--s-1) 0 0; font-size: .875rem; overflow-wrap: anywhere; }
+
+.contador-caracteres { font-family: var(--mono); font-size: .6875rem; color: var(--faint); align-self: flex-end; font-variant-numeric: tabular-nums; }
+.contador-caracteres.perto { color: var(--warn); }
+
 /* ---------- Movimento reduzido: menos e mais suave, não zero ---------- */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; }

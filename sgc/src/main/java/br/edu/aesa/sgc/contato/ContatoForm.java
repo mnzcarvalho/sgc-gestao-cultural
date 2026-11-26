@@ -18,13 +18,21 @@ public record ContatoForm(
         String telefone,
 
         @Size(max = 400, message = "A observação pode ter no máximo 400 caracteres.")
-        String observacao) {
+        String observacao,
+
+        @Size(max = 1000, message = "O mini currículo pode ter no máximo 1.000 caracteres.")
+        String miniCurriculo,
+
+        @Size(max = 300, message = "O link pode ter no máximo 300 caracteres.")
+        @jakarta.validation.constraints.Pattern(regexp = "^$|^https?://\\S+$", message = "O link precisa começar com http:// ou https://")
+        String linkPortfolio) {
 
     public static ContatoForm vazio() {
-        return new ContatoForm("", "", "", "");
+        return new ContatoForm("", "", "", "", "", "");
     }
 
     public static ContatoForm de(Contato c) {
-        return new ContatoForm(c.getNome(), c.getEmail(), c.getTelefone(), c.getObservacao());
+        return new ContatoForm(c.getNome(), c.getEmail(), c.getTelefone(), c.getObservacao(),
+                c.getMiniCurriculo(), c.getLinkPortfolio());
     }
 }

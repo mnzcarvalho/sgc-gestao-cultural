@@ -70,6 +70,16 @@ public class ProjetoController {
         return "projeto";
     }
 
+    /** Ficha técnica para editais: equipe na ordem escolhida, com funções e mini currículo. */
+    @GetMapping("/projetos/{id}/ficha-tecnica")
+    public String fichaTecnica(@PathVariable Long id, Authentication auth, Model model) {
+        EquipeService.Painel painel = equipe.painel(id, auth.getName());
+        model.addAttribute("projeto", painel.projeto());
+        model.addAttribute("equipe", painel);
+        model.addAttribute("eu", auth.getName());
+        return "ficha-tecnica";
+    }
+
     @GetMapping("/projetos/{id}/editar")
     public String editar(@PathVariable Long id, Authentication auth, Model model) {
         Projeto projeto = service.buscar(id, auth.getName());

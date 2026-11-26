@@ -12,6 +12,7 @@
         <div class="acoes">
             <a class="botao" th:href="@{/projetos/{id}/tarefas(id=${projeto.id})}">Tarefas</a>
             <a class="botao sec" th:href="@{/projetos/{id}/orcamento(id=${projeto.id})}">Orçamento</a>
+            <a class="botao sec" th:href="@{/projetos/{id}/ficha-tecnica(id=${projeto.id})}">Ficha técnica</a>
             <a class="botao sec" th:href="@{/projetos/{id}/editais(id=${projeto.id})}">Editais</a>
             <a class="botao sec" th:href="@{/projetos/{id}/documentos(id=${projeto.id})}">Documentos</a>
             <a class="botao sec" th:if="${gestor}" th:href="@{/projetos/{id}/duplicar(id=${projeto.id})}">Duplicar</a>

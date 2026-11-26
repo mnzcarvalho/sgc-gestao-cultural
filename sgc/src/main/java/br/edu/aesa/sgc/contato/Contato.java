@@ -32,6 +32,14 @@ public class Contato {
     @Column(length = 400)
     private String observacao;
 
+    /** Mini currículo para a ficha técnica dos editais (até 1.000 caracteres). */
+    @Column(length = 1000)
+    private String miniCurriculo;
+
+    /** Portfólio on-line (site, Instagram, YouTube...). */
+    @Column(length = 300)
+    private String linkPortfolio;
+
     protected Contato() {
         // exigido pelo JPA
     }
@@ -58,4 +66,11 @@ public class Contato {
     public String getEmail() { return email; }
     public String getTelefone() { return telefone; }
     public String getObservacao() { return observacao; }
+    public void definirPerfil(String miniCurriculo, String linkPortfolio) {
+        this.miniCurriculo = miniCurriculo;
+        this.linkPortfolio = linkPortfolio;
+    }
+
+    public String getMiniCurriculo() { return miniCurriculo; }
+    public String getLinkPortfolio() { return linkPortfolio; }
 }

@@ -34,6 +34,19 @@ public class ContaService {
         buscar(emailLogado).alterarNome(nome);
     }
 
+    /** Mini currículo e portfólio que aparecem na ficha técnica dos projetos. */
+    public void alterarPerfil(String emailLogado, String miniCurriculo, String linkPortfolio) {
+        String mini = miniCurriculo == null || miniCurriculo.isBlank() ? null : miniCurriculo.strip();
+        String link = linkPortfolio == null || linkPortfolio.isBlank() ? null : linkPortfolio.strip();
+        if (mini != null && mini.length() > 1000) {
+            throw new RegraDeNegocioException("O mini currículo pode ter no máximo 1.000 caracteres.");
+        }
+        if (link != null && (link.length() > 300 || !link.matches("^https?://\\S+$"))) {
+            throw new RegraDeNegocioException("O link precisa começar com http:// ou https:// (até 300 caracteres).");
+        }
+        buscar(emailLogado).definirPerfil(mini, link);
+    }
+
     public void alterarSenha(String emailLogado, String senhaAtual, String novaSenha, String confirmacao) {
         Usuario usuario = buscar(emailLogado);
         if (senhaAtual == null || !encoder.matches(senhaAtual, usuario.getSenhaHash())) {
