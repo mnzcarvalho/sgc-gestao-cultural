@@ -21,6 +21,41 @@
         </div>
     </div>
 
+    <!-- Acompanhamento: em que pé está e qual o próximo marco -->
+    <section class="acompanhamento">
+        <ol class="trilho" aria-label="Etapas do edital">
+            <li th:each="s : ${situacoes}" th:if="${s.noTrilho()}"
+                th:classappend="${s.nivel() < detalhe.edital.status.nivel()} ? 'feito' : (${s.nivel() == detalhe.edital.status.nivel()} ? 'atual' : '')"
+                th:text="${s.rotulo}">Interesse</li>
+        </ol>
+        <p class="acomp-situacao">
+            <span class="selo" th:classappend="${detalhe.edital.status.css}" th:text="${detalhe.edital.status.rotulo}">Interesse</span>
+            <th:block th:if="${detalhe.edital.proximaData != null}">
+                Próximo marco: <strong th:text="${detalhe.edital.proximaEtapa}">Resultado</strong>
+                em <span class="data" th:text="${#temporals.format(detalhe.edital.proximaData, 'dd/MM/yyyy')}">15/12/2026</span>
+            </th:block>
+        </p>
+        <form class="linha" method="post" th:if="${gestor}" th:action="@{/editais/{id}/acompanhar(id=${detalhe.edital.id})}">
+            <div class="campo"><label for="status">Situação</label>
+                <select id="status" name="status">
+                    <option th:each="s : ${situacoes}" th:value="${s}" th:text="${s.rotulo}"
+                            th:selected="${s == detalhe.edital.status}">Interesse</option>
+                </select></div>
+            <div class="campo"><label for="proximaEtapa">Próximo marco (opcional)</label>
+                <input id="proximaEtapa" name="proximaEtapa" maxlength="120" list="marcos" th:value="${detalhe.edital.proximaEtapa}"
+                       placeholder="ex.: Resultado preliminar"></div>
+            <div class="campo"><label for="proximaData">Data</label>
+                <input id="proximaData" type="date" name="proximaData" th:value="${detalhe.edital.proximaData}"></div>
+            <button class="botao sec" type="submit">Salvar</button>
+            <datalist id="marcos">
+                <option value="Resultado preliminar"></option><option value="Prazo de recurso"></option>
+                <option value="Resultado final"></option><option value="Envio dos documentos de habilitação"></option>
+                <option value="Assinatura do termo"></option><option value="Início da execução"></option>
+                <option value="Relatório de execução"></option><option value="Prestação de contas"></option>
+            </datalist>
+        </form>
+    </section>
+
     <div class="cartao">
         <p class="prazo-destaque">
             Inscrições até <strong th:text="${#temporals.format(detalhe.edital.prazoInscricao, 'dd/MM/yyyy')}">01/01/2027</strong>

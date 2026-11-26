@@ -102,6 +102,29 @@ public class EditalService {
         return edital;
     }
 
+    /** Muda a situação da participação no edital e o próximo marco. Só gestores. */
+    public Edital acompanhar(Long editalId, StatusInscricao status, String proximaEtapa, LocalDate proximaData,
+                             String emailLogado) {
+        Edital edital = editalDeGestor(editalId, emailLogado);
+        if (status == null) {
+            throw new RegraDeNegocioException("Escolha a situação.");
+        }
+        String etapa = vazioParaNulo(proximaEtapa);
+        if (etapa != null && etapa.length() > 120) {
+            throw new RegraDeNegocioException("O nome da próxima etapa pode ter até 120 caracteres.");
+        }
+        if (etapa != null && proximaData == null) {
+            throw new RegraDeNegocioException("Informe a data da próxima etapa.");
+        }
+        StatusInscricao antes = edital.getStatus();
+        edital.acompanhar(status, etapa, proximaData);
+        if (antes != status) {
+            historico.registrar(edital.getProjeto(), emailLogado,
+                    "mudou o edital \"" + edital.getNome() + "\" para " + status.getRotulo(), false);
+        }
+        return edital;
+    }
+
     public Long excluir(Long editalId, String emailLogado) {
         Edital edital = editalDeGestor(editalId, emailLogado);
         historico.registrar(edital.getProjeto(), emailLogado, "excluiu o edital \"" + edital.getNome() + "\"", false);

@@ -24,6 +24,20 @@
             <textarea id="documentosExigidos" th:field="*{documentosExigidos}" rows="6"
                       placeholder="RG&#10;Currículo&#10;Comprovante de residência"></textarea>
             <span class="suave">Use o mesmo nome do "tipo" dos documentos enviados para a conferência funcionar.</span>
+            <details class="kits">
+                <summary>Usar uma lista pronta de documentos de habilitação</summary>
+                <div class="kits-grade">
+                    <div class="kit" th:each="k : ${kits}">
+                        <strong th:text="${k.nome}">Pessoa física</strong>
+                        <span class="suave" th:text="${k.explicacao}">Explicação</span>
+                        <ul><li th:each="d : ${k.documentos}" th:text="${d}">RG</li></ul>
+                        <button type="button" class="botao sec pequeno" data-kit
+                                th:attr="data-documentos=${#strings.listJoin(k.documentos, '|')}">Acrescentar à lista</button>
+                    </div>
+                </div>
+                <p class="suave">Os nomes são os das categorias de documento, assim a conferência acha os arquivos.
+                    Confira no edital se ele pede algo a mais.</p>
+            </details>
             <span class="erro" th:errors="*{documentosExigidos}"></span>
             <span class="erro" th:errors="*{linhasValidas}"></span></div>
         <div class="acoes">

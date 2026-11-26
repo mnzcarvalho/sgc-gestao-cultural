@@ -25,6 +25,11 @@
                 Inscrições até <strong th:text="${#temporals.format(i.edital.prazoInscricao, 'dd/MM/yyyy')}">01/01/2027</strong>
                 <span class="selo" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Em dia</span>
             </p>
+            <p class="prazo-destaque">
+                <span class="selo" th:classappend="${i.edital.status.css}" th:text="${i.edital.status.rotulo}">Interesse</span>
+                <span class="suave" th:if="${i.edital.proximaData != null}"
+                      th:text="${i.edital.proximaEtapa} + ' · ' + ${#temporals.format(i.edital.proximaData, 'dd/MM')}">Resultado · 15/12</span>
+            </p>
             <div class="suave" th:text="${#lists.size(i.edital.documentosExigidos)} + ' documento(s) exigido(s)'">0 documentos</div>
         </div>
     </div>

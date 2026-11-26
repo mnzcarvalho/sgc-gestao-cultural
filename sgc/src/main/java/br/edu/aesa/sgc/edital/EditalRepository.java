@@ -22,4 +22,9 @@ public interface EditalRepository extends JpaRepository<Edital, Long> {
     @EntityGraph(attributePaths = {"projeto"})
     @Query("select e from Edital e where e.projeto.id in :projetoIds and e.prazoInscricao between :de and :ate order by e.prazoInscricao")
     List<Edital> comPrazoEntre(Collection<Long> projetoIds, LocalDate de, LocalDate ate);
+
+    /** Editais com o próximo marco (resultado, recurso, relatório...) dentro da janela. */
+    @EntityGraph(attributePaths = {"projeto"})
+    @Query("select e from Edital e where e.projeto.id in :projetoIds and e.proximaData between :de and :ate order by e.proximaData")
+    List<Edital> comProximaDataEntre(Collection<Long> projetoIds, LocalDate de, LocalDate ate);
 }

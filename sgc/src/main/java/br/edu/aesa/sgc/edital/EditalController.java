@@ -70,6 +70,7 @@ public class EditalController {
         EditalService.Detalhe detalhe = service.detalhar(id, auth.getName());
         model.addAttribute("detalhe", detalhe);
         model.addAttribute("gestor", detalhe.conferencia() != null);
+        model.addAttribute("situacoes", StatusInscricao.values());
         return "edital";
     }
 
@@ -101,6 +102,22 @@ public class EditalController {
         }
     }
 
+    @PostMapping("/editais/{id}/acompanhar")
+    public String acompanhar(@PathVariable Long id, @RequestParam(required = false) StatusInscricao status,
+                             @RequestParam(required = false) String proximaEtapa,
+                             @RequestParam(required = false)
+                             @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+                             java.time.LocalDate proximaData,
+                             Authentication auth, RedirectAttributes flash) {
+        try {
+            service.acompanhar(id, status, proximaEtapa, proximaData, auth.getName());
+            flash.addFlashAttribute("msg", "Acompanhamento atualizado.");
+        } catch (RegraDeNegocioException e) {
+            flash.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/editais/" + id;
+    }
+
     @PostMapping("/editais/{id}/excluir")
     public String excluir(@PathVariable Long id, Authentication auth, RedirectAttributes flash) {
         Long projetoId = service.excluir(id, auth.getName());
@@ -109,6 +126,7 @@ public class EditalController {
     }
 
     private void preparar(Model model, String titulo, String acao, String voltar) {
+        model.addAttribute("kits", KitsHabilitacao.KITS);
         model.addAttribute("titulo", titulo);
         model.addAttribute("acao", acao);
     }

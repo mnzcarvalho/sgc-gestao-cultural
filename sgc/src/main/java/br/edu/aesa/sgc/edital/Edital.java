@@ -32,6 +32,17 @@ public class Edital {
     @Column(length = 500)
     private String link;
 
+    /** Em que pé está a participação. Nulo em editais antigos = interesse. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private StatusInscricao status = StatusInscricao.INTERESSE;
+
+    /** Próximo marco depois da inscrição (ex.: "Resultado preliminar") e a data dele. Gera alerta perto. */
+    @Column(length = 120)
+    private String proximaEtapa;
+
+    private LocalDate proximaData;
+
     @ElementCollection
     @CollectionTable(name = "edital_documentos_exigidos", joinColumns = @JoinColumn(name = "edital_id"))
     @OrderColumn(name = "posicao")
@@ -56,6 +67,16 @@ public class Edital {
         this.documentosExigidos.clear();
         this.documentosExigidos.addAll(documentosExigidos);
     }
+
+    public void acompanhar(StatusInscricao novo, String etapa, LocalDate data) {
+        this.status = novo;
+        this.proximaEtapa = etapa;
+        this.proximaData = data;
+    }
+
+    public StatusInscricao getStatus() { return status == null ? StatusInscricao.INTERESSE : status; }
+    public String getProximaEtapa() { return proximaEtapa; }
+    public LocalDate getProximaData() { return proximaData; }
 
     public Long getId() { return id; }
     public Projeto getProjeto() { return projeto; }

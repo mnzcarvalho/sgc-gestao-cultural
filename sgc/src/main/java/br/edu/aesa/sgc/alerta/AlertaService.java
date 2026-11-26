@@ -101,9 +101,19 @@ public class AlertaService {
         }
 
         for (Edital e : editais.comPrazoEntre(idsProjetos, hoje, limite)) {
+            if (!e.getStatus().antesDaInscricao()) {
+                continue; // já se inscreveu: o fim das inscrições não importa mais
+            }
             alertas.add(new Alerta("Edital",
                     "Inscrições do edital " + e.getNome() + " (" + e.getProjeto().getNome() + ") " + quandoInscricao(e.getPrazoInscricao(), hoje),
                     "/editais/" + e.getId(), SituacaoPrazo.de(e.getPrazoInscricao(), hoje), e.getPrazoInscricao()));
+        }
+
+        for (Edital e : editais.comProximaDataEntre(idsProjetos, hoje.minusDays(DIAS_DE_AVISO_TAREFA), hoje.plusDays(DIAS_DE_AVISO_TAREFA))) {
+            String etapa = e.getProximaEtapa() == null ? "Próxima etapa" : e.getProximaEtapa();
+            alertas.add(new Alerta("Edital", etapa + " do edital " + e.getNome() + " (" + e.getProjeto().getNome() + ") "
+                    + quando(e.getProximaData(), hoje).replace("vence", "é").replace("venceu", "foi"),
+                    "/editais/" + e.getId(), SituacaoPrazo.de(e.getProximaData(), hoje), e.getProximaData()));
         }
 
         for (Projeto p : projetos.findDoUsuario(usuarioId)) {

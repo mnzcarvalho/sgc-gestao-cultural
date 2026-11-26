@@ -499,6 +499,23 @@
             .catch(() => form.submit());
     }
 
+    // ---------- kits de habilitação: acrescenta os documentos que ainda não estão na lista ----------
+
+    document.addEventListener('click', ev => {
+        const botao = ev.target.closest('[data-kit]');
+        if (!botao) return;
+        const area = document.getElementById('documentosExigidos');
+        if (!area) return;
+        const atuais = area.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const chaves = new Set(atuais.map(semAcento));
+        const novos = botao.dataset.documentos.split('|').filter(d => !chaves.has(semAcento(d)));
+        area.value = [...atuais, ...novos].join('\n');
+        area.dispatchEvent(new Event('input', { bubbles: true }));
+        avisar(novos.length ? `${novos.length} ${novos.length === 1 ? 'documento acrescentado' : 'documentos acrescentados'}.`
+            : 'Todos esses documentos já estavam na lista.');
+        area.focus();
+    });
+
     // ---------- início ----------
 
     document.querySelectorAll('[data-quadro]').forEach(iniciarQuadro);
