@@ -43,7 +43,8 @@
         </nav>
         <div class="conta">
             <a class="perfil" th:href="@{/conta}" th:classappend="${ativo == 'conta'} ? 'ativo'" th:attr="aria-current=${ativo == 'conta'} ? 'page' : null">
-                <span class="avatar" th:text="${inicialLogado}">U</span>
+                <span class="avatar" th:unless="${fotoLogado}" th:text="${inicialLogado}">U</span>
+                <img class="avatar" th:if="${fotoLogado}" th:src="@{${fotoLogado}}" alt="" width="34" height="34">
                 <span>Minha conta<br><small th:text="${nomeLogado}">Nome</small></span>
             </a>
             <form th:action="@{/logout}" method="post"><button class="sair" type="submit">Sair</button></form>

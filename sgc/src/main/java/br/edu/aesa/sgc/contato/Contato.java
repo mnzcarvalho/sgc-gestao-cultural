@@ -52,7 +52,7 @@ public class Contato {
     public void atualizar(String nome, String email, String telefone, String observacao) {
         this.nome = nome;
         this.email = email;
-        this.telefone = telefone;
+        this.telefone = br.edu.aesa.sgc.comum.Telefone.formatar(telefone);
         this.observacao = observacao;
     }
 
@@ -64,7 +64,8 @@ public class Contato {
     public Usuario getDono() { return dono; }
     public String getNome() { return nome; }
     public String getEmail() { return email; }
-    public String getTelefone() { return telefone; }
+    /** Sempre formatado, inclusive o que foi gravado antes da máscara existir. */
+    public String getTelefone() { return br.edu.aesa.sgc.comum.Telefone.formatar(telefone); }
     public String getObservacao() { return observacao; }
     public void definirPerfil(String miniCurriculo, String linkPortfolio) {
         this.miniCurriculo = miniCurriculo;

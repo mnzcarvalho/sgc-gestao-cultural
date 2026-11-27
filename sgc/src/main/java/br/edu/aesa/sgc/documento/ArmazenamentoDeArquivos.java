@@ -51,6 +51,18 @@ public class ArmazenamentoDeArquivos {
         return nome;
     }
 
+    /** Grava bytes já validados (ex.: foto de perfil) com a extensão dada. Devolve o nome com que foi guardado. */
+    public String guardarBytes(byte[] dados, String extensao) {
+        String nome = UUID.randomUUID() + "." + extensao;
+        try {
+            Files.createDirectories(pasta);
+            Files.write(pasta.resolve(nome), dados);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Não foi possível gravar o arquivo.", e);
+        }
+        return nome;
+    }
+
     public Resource abrir(String nomeArmazenado) {
         Path arquivo = pasta.resolve(nomeArmazenado).normalize();
         if (!arquivo.startsWith(pasta) || !Files.isReadable(arquivo)) {

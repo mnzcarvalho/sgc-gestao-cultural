@@ -23,6 +23,15 @@ public class DadosGlobais {
         return usuarios.findByEmail(auth.getName()).map(u -> u.getNome()).orElse(auth.getName());
     }
 
+    /** Endereço da foto de quem está logado, ou nulo (aí o menu mostra a inicial). */
+    @ModelAttribute("fotoLogado")
+    public String fotoLogado(Authentication auth) {
+        if (auth == null) {
+            return null;
+        }
+        return usuarios.findByEmail(auth.getName()).map(u -> u.getFotoUrl()).orElse(null);
+    }
+
     @ModelAttribute("inicialLogado")
     public String inicialLogado(Authentication auth) {
         String nome = nomeLogado(auth);

@@ -34,6 +34,10 @@ public class Usuario {
     @Column(length = 300)
     private String linkPortfolio;
 
+    /** Nome do arquivo da foto de perfil na pasta do servidor (aleatório). Nulo = mostra a inicial. */
+    @Column(length = 60)
+    private String foto;
+
     protected Usuario() {
         // exigido pelo JPA
     }
@@ -63,4 +67,14 @@ public class Usuario {
 
     public String getMiniCurriculo() { return miniCurriculo; }
     public String getLinkPortfolio() { return linkPortfolio; }
+    public String getFoto() { return foto; }
+
+    public void definirFoto(String foto) {
+        this.foto = foto;
+    }
+
+    /** Endereço da foto (com a versão no fim, para o navegador buscar a nova depois de trocar), ou nulo. */
+    public String getFotoUrl() {
+        return foto == null ? null : "/usuarios/" + id + "/foto?v=" + foto.substring(0, 8);
+    }
 }

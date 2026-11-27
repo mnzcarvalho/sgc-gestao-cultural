@@ -554,6 +554,67 @@
         atualizar();
     }
 
+    // ---------- lista com "Outra…": o campo de texto só aparece quando ela é escolhida ----------
+
+    function iniciarOutra(select) {
+        const campo = document.querySelector(`[data-campo-outra="${select.dataset.outra}"]`);
+        if (!campo) return;
+        const entrada = campo.querySelector('input');
+        const atualizar = foco => {
+            const outra = select.value === 'OUTRA';
+            campo.hidden = !outra;
+            entrada.required = outra;
+            if (outra && foco) entrada.focus();
+        };
+        select.addEventListener('change', () => atualizar(true));
+        atualizar(false);
+    }
+
+    // ---------- máscara de telefone: (81) 99999-9999 enquanto digita ----------
+
+    function mascaraTelefone(valor) {
+        if (valor.trim().startsWith('+') && !valor.trim().startsWith('+55')) return valor; // estrangeiro
+        if (/[^\d\s()+.-]/.test(valor)) return valor; // tem texto (ex.: ramal): não mexe
+        let d = valor.replace(/\D/g, '');
+        if (valor.trim().startsWith('+55')) d = d.slice(2);
+        d = d.slice(0, 11);
+        if (d.length === 0) return '';
+        if (d.length <= 2) return `(${d}`;
+        const ddd = d.slice(0, 2), resto = d.slice(2);
+        if (resto.length <= 4) return `(${ddd}) ${resto}`;
+        const corte = resto.length === 9 ? 5 : 4;
+        return `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`;
+    }
+
+    function iniciarTelefone(campo) {
+        campo.addEventListener('input', ev => {
+            if (ev.inputType && ev.inputType.startsWith('delete')) return; // apagar não reformata (não "prende" o cursor)
+            const novo = mascaraTelefone(campo.value);
+            if (novo !== campo.value) campo.value = novo;
+        });
+        campo.addEventListener('blur', () => { campo.value = mascaraTelefone(campo.value); });
+        if (campo.value) campo.value = mascaraTelefone(campo.value);
+    }
+
+    // ---------- foto: mostra a escolhida antes de enviar ----------
+
+    function iniciarPrevia(campo) {
+        const moldura = document.querySelector('.foto-grande');
+        if (!moldura) return;
+        let url = null;
+        campo.addEventListener('change', () => {
+            const arquivo = campo.files && campo.files[0];
+            if (!arquivo || !arquivo.type.startsWith('image/')) return;
+            if (url) URL.revokeObjectURL(url);
+            url = URL.createObjectURL(arquivo);
+            moldura.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = '';
+            moldura.appendChild(img);
+        });
+    }
+
     // ---------- início ----------
 
     document.querySelectorAll('[data-quadro]').forEach(iniciarQuadro);
@@ -561,4 +622,7 @@
     document.querySelectorAll('[data-filtro]').forEach(iniciarSeletor);
     document.querySelectorAll('form[data-auto-envio]').forEach(iniciarFiltros);
     document.querySelectorAll('textarea[data-contador]').forEach(iniciarContador);
+    document.querySelectorAll('select[data-outra]').forEach(iniciarOutra);
+    document.querySelectorAll('input[data-telefone]').forEach(iniciarTelefone);
+    document.querySelectorAll('input[type=file][data-previa]').forEach(iniciarPrevia);
 })();

@@ -26,7 +26,7 @@
             </td>
             <td class="suave">
                 <div th:if="${a.contato.email != null}" th:text="${a.contato.email}">email</div>
-                <div th:if="${a.contato.telefone != null}" th:text="${a.contato.telefone}">telefone</div>
+                <div class="data" th:if="${a.contato.telefone != null}" th:text="${a.contato.telefone}">telefone</div>
             </td>
             <td th:text="${a.projetos}">0</td>
             <td th:text="${a.documentos}">0</td>

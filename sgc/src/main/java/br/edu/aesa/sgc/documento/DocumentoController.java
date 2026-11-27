@@ -38,6 +38,7 @@ public class DocumentoController {
                          @RequestParam(required = false) Long categoriaId,
                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validade,
                          @RequestParam MultipartFile arquivo,
+                         @RequestParam(required = false) Long contato,
                          Authentication auth, RedirectAttributes flash) {
         try {
             service.enviar(id, donoId, categoriaId, validade, arquivo, auth.getName());
@@ -45,7 +46,7 @@ public class DocumentoController {
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }
-        return "redirect:/projetos/" + id + "/documentos";
+        return contato != null ? paraContato(contato) : "redirect:/projetos/" + id + "/documentos";
     }
 
     @GetMapping("/documentos/{docId}/arquivo")
@@ -82,6 +83,7 @@ public class DocumentoController {
     @PostMapping("/documentos/{docId}")
     public String salvar(@PathVariable Long docId, @RequestParam(required = false) Long categoriaId,
                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validade,
+                         @RequestParam(required = false) Long contato,
                          Authentication auth, RedirectAttributes flash) {
         Long projetoId = service.buscar(docId, auth.getName()).getProjeto().getId();
         try {
@@ -89,16 +91,22 @@ public class DocumentoController {
             flash.addFlashAttribute("msg", "Documento atualizado.");
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
-            return "redirect:/documentos/" + docId + "/editar";
+            return contato != null ? paraContato(contato) : "redirect:/documentos/" + docId + "/editar";
         }
-        return "redirect:/projetos/" + projetoId + "/documentos";
+        return contato != null ? paraContato(contato) : "redirect:/projetos/" + projetoId + "/documentos";
     }
 
     @PostMapping("/documentos/{docId}/excluir")
-    public String excluir(@PathVariable Long docId, Authentication auth, RedirectAttributes flash) {
+    public String excluir(@PathVariable Long docId, @RequestParam(required = false) Long contato,
+                          Authentication auth, RedirectAttributes flash) {
         Long projetoId = service.buscar(docId, auth.getName()).getProjeto().getId();
         service.excluir(docId, auth.getName());
         flash.addFlashAttribute("msg", "Documento excluído.");
-        return "redirect:/projetos/" + projetoId + "/documentos";
+        return contato != null ? paraContato(contato) : "redirect:/projetos/" + projetoId + "/documentos";
+    }
+
+    /** Volta para a página da pessoa da agenda (só um número na rota; nunca um endereço externo). */
+    private static String paraContato(Long contatoId) {
+        return "redirect:/contatos/" + contatoId + "/editar#documentos";
     }
 }

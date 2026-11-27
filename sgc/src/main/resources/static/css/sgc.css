@@ -258,7 +258,9 @@ main h2 {
 
 /* Entrada da página: uma vez, curta, só os primeiros blocos.
    Escalonamento que encurta (0, 50, 90, 120ms) lê orgânico; o resto entra junto. */
-main > * { animation: subir 380ms var(--ease-out) both; }
+/* "backwards": depois da entrada, nenhum bloco fica com transform preso. Um transform preso cria uma camada
+   própria, e aí o bloco seguinte (o cartão abaixo da tabela, por exemplo) passa por cima dos menus abertos. */
+main > * { animation: subir 380ms var(--ease-out) backwards; }
 main > :nth-child(1) { animation-delay: 0ms; }
 main > :nth-child(2) { animation-delay: 50ms; }
 main > :nth-child(3) { animation-delay: 90ms; }
@@ -783,7 +785,7 @@ body.arrastando, body.arrastando * { cursor: grabbing !important; user-select: n
     font-family: var(--font); font-size: .9375rem; letter-spacing: 0; text-transform: none;
     color: var(--ink); cursor: pointer; font-weight: 400;
 }
-.seletor-lista label[hidden] { display: none; }
+.seletor-lista label[hidden], .campo[hidden] { display: none; }
 .seletor-lista label input { margin: 0; }
 @media (hover: hover) and (pointer: fine) { .seletor-lista label:hover { background: var(--ground); } }
 .campo .seletor-lista label:has(input:checked), .seletor-lista label:has(input:checked) { font-weight: 500; }
@@ -1043,10 +1045,50 @@ body.arrastando, body.arrastando * { cursor: grabbing !important; user-select: n
 .contador-caracteres { font-family: var(--mono); font-size: .6875rem; color: var(--faint); align-self: flex-end; font-variant-numeric: tabular-nums; }
 .contador-caracteres.perto { color: var(--warn); }
 
+/* ---------- Foto de perfil ---------- */
+img.avatar, img.mini-avatar { object-fit: cover; padding: 0; background: var(--panel); }
+.pessoa-linha { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+.pessoa-linha .mini-avatar { width: 24px; height: 24px; font-size: .75rem; }
+.perfil-foto { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; }
+.foto-grande {
+    width: 96px; height: 96px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+    background: var(--ink); color: var(--ground); font-family: var(--serif); font-size: 2.25rem;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 1px var(--line), 0 8px 20px -10px rgba(23, 20, 15, .35);
+}
+.foto-grande img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.perfil-foto-acoes { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: var(--s-2); }
+.perfil-foto-acoes .linha { margin: 0; }
+
+/* ---------- Documentos da pessoa da agenda ---------- */
+.docs-projeto + .docs-projeto { margin-top: var(--s-4); }
+.docs-projeto .secao-titulo { margin: 0 0 var(--s-3); }
+.docs-projeto h3 a { color: inherit; text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .docs-projeto h3 a:hover { color: var(--accent); } }
+.lista-docs { list-style: none; margin: 0 0 var(--s-3); padding: 0; }
+.lista-docs > li { padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+.lista-docs > li:first-child { border-top: 0; padding-top: 0; }
+.doc-cabeca { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin-bottom: var(--s-2); }
+.doc-cabeca a { font-weight: 500; overflow-wrap: anywhere; }
+.doc-cabeca .data { margin-left: auto; font-family: var(--mono); font-size: .75rem; color: var(--muted); }
+.doc-edicao { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; justify-content: space-between; }
+.doc-edicao form.linha { flex: 1; }
+.doc-edicao .campo { margin: 0; }
+.enviar-doc summary {
+    list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 32px;
+    padding: 0 12px; border-radius: 999px; border: 1px dashed var(--line-strong);
+    font-size: .8125rem; color: var(--muted); transition: border-color .15s ease, color .15s ease;
+}
+.enviar-doc summary::-webkit-details-marker { display: none; }
+@media (hover: hover) and (pointer: fine) { .enviar-doc summary:hover { border-color: var(--ink); color: var(--ink); } }
+.enviar-doc[open] summary { margin-bottom: var(--s-3); color: var(--ink); border-style: solid; }
+.enviar-doc[open] form { animation: subir 220ms var(--ease-out) both; }
+
 /* ---------- Movimento reduzido: menos e mais suave, não zero ---------- */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; }
-    main > *, .entrada .cartao, .avisos .msg { animation: so-fade 200ms ease both !important; }
+    main > * { animation: so-fade 200ms ease backwards !important; }
+    .entrada .cartao, .avisos .msg { animation: so-fade 200ms ease both !important; }
     .cartaz h2 .linha-titulo, .cartaz .pe-cartaz, .cartaz .sol { animation: so-fade 200ms ease both !important; }
     .cartaz .sol svg { animation: none; }
     .botao:active, .menu .conta .sair:active, .icone:active, .estrela:active { transform: none; }
@@ -1103,10 +1145,17 @@ body.arrastando, body.arrastando * { cursor: grabbing !important; user-select: n
     .cartaz h2 { font-size: 3rem; }
 }
 
+/* Menu de funções aberto: o bloco dele fica acima dos vizinhos, e a linha dele acima das linhas de baixo */
+main > :has(details.seletor[open]) { position: relative; z-index: 20; }
+.tabela tr:has(details.seletor[open]) { position: relative; z-index: 2; }
 /* Equipe: o seletor de funções precisa sair da tabela sem ser cortado */
 table.tabela.equipe { overflow: visible; }
 .tabela.equipe thead th:first-child { border-top-left-radius: var(--r-lg); }
 .tabela.equipe thead th:last-child { border-top-right-radius: var(--r-lg); }
 .tabela.equipe td:first-child { min-width: 170px; }
 .tabela.equipe td { overflow-wrap: anywhere; }
+/* o e-mail só quebra no @ (com <wbr>), nunca no meio da palavra */
+.tabela.equipe td.contato { overflow-wrap: normal; }
+.tabela.equipe td.contato span { white-space: nowrap; }
+.tabela.equipe td.contato .data { font-size: .8125rem; }
 .tabela.equipe td .papel { flex-wrap: wrap; }

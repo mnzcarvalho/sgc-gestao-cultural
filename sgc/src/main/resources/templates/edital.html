@@ -42,17 +42,19 @@
                             th:selected="${s == detalhe.edital.status}">Interesse</option>
                 </select></div>
             <div class="campo"><label for="proximaEtapa">Próximo marco (opcional)</label>
-                <input id="proximaEtapa" name="proximaEtapa" maxlength="120" list="marcos" th:value="${detalhe.edital.proximaEtapa}"
-                       placeholder="ex.: Resultado preliminar"></div>
+                <select id="proximaEtapa" name="proximaEtapa" data-outra="proximaEtapaOutra"
+                        th:with="atual=${detalhe.edital.proximaEtapa}">
+                    <option value="" th:selected="${atual == null}">Nenhum</option>
+                    <option th:each="m : ${marcos}" th:value="${m}" th:text="${m}" th:selected="${m == atual}">Resultado final</option>
+                    <option value="OUTRA" th:selected="${detalhe.edital.marcoPersonalizado}">Outra…</option>
+                </select></div>
+            <div class="campo" data-campo-outra="proximaEtapaOutra"><label for="proximaEtapaOutra">Qual marco?</label>
+                <input id="proximaEtapaOutra" name="proximaEtapaOutra" maxlength="120"
+                       th:value="${detalhe.edital.marcoPersonalizado} ? ${detalhe.edital.proximaEtapa} : ''"
+                       placeholder="ex.: Visita técnica"></div>
             <div class="campo"><label for="proximaData">Data</label>
                 <input id="proximaData" type="date" name="proximaData" th:value="${detalhe.edital.proximaData}"></div>
             <button class="botao sec" type="submit">Salvar</button>
-            <datalist id="marcos">
-                <option value="Resultado preliminar"></option><option value="Prazo de recurso"></option>
-                <option value="Resultado final"></option><option value="Envio dos documentos de habilitação"></option>
-                <option value="Assinatura do termo"></option><option value="Início da execução"></option>
-                <option value="Relatório de execução"></option><option value="Prestação de contas"></option>
-            </datalist>
         </form>
     </section>
 

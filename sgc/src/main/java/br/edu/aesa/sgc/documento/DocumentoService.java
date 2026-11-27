@@ -38,6 +38,9 @@ public class DocumentoService {
     public record Painel(Projeto projeto, List<Item> itens, boolean gestor, List<Integrante> pessoas,
                          List<Opcao> categorias, Long meuIntegranteId) { }
 
+    /** Documentos de uma pessoa da agenda em um dos projetos, com as categorias que valem lá. */
+    public record DaPessoa(Projeto projeto, Integrante integrante, List<Item> itens, List<Opcao> categorias) { }
+
     private static final Map<String, String> TIPOS = Map.of(
             "pdf", "application/pdf", "png", "image/png", "jpg", "image/jpeg", "jpeg", "image/jpeg",
             "doc", "application/msword",
@@ -85,6 +88,33 @@ public class DocumentoService {
         Long meu = projeto.integranteDoUsuario(eu.getId()).map(Integrante::getId).orElse(null);
         return new Painel(projeto, itens, gestor, pessoas,
                 catalogo.disponiveisNoProjeto(TipoOpcao.CATEGORIA_DOC, projeto, eu.getId()), meu);
+    }
+
+    /**
+     * Todos os documentos de uma pessoa da agenda, projeto a projeto. Só quem a cadastrou vê;
+     * projetos dos quais a pessoa logada saiu ficam de fora.
+     */
+    @Transactional(readOnly = true)
+    public List<DaPessoa> daPessoaDaAgenda(Long contatoId, String emailLogado) {
+        Usuario eu = eu(emailLogado);
+        LocalDate hoje = LocalDate.now(relogio);
+        return integrantes.findByContatoId(contatoId).stream()
+                .filter(i -> i.ehContatoDe(eu.getId()))
+                .flatMap(i -> {
+                    Projeto projeto;
+                    try {
+                        projeto = projetos.buscar(i.getProjeto().getId(), emailLogado);
+                    } catch (ProjetoNaoEncontradoException e) {
+                        return java.util.stream.Stream.empty();
+                    }
+                    List<Item> itens = documentos.findByDonoIdOrderByEnviadoEmDesc(i.getId()).stream()
+                            .map(d -> new Item(d, SituacaoPrazo.de(d.getValidade(), hoje)))
+                            .toList();
+                    return java.util.stream.Stream.of(new DaPessoa(projeto, i, itens,
+                            catalogo.disponiveisNoProjeto(TipoOpcao.CATEGORIA_DOC, projeto, eu.getId())));
+                })
+                .sorted(java.util.Comparator.comparing((DaPessoa g) -> g.projeto().getNome(), String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     /** Envia um arquivo. donoId vazio = a própria pessoa logada. */

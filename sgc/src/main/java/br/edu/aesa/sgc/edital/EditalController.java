@@ -71,6 +71,7 @@ public class EditalController {
         model.addAttribute("detalhe", detalhe);
         model.addAttribute("gestor", detalhe.conferencia() != null);
         model.addAttribute("situacoes", StatusInscricao.values());
+        model.addAttribute("marcos", Edital.MARCOS);
         return "edital";
     }
 
@@ -105,12 +106,13 @@ public class EditalController {
     @PostMapping("/editais/{id}/acompanhar")
     public String acompanhar(@PathVariable Long id, @RequestParam(required = false) StatusInscricao status,
                              @RequestParam(required = false) String proximaEtapa,
+                             @RequestParam(required = false) String proximaEtapaOutra,
                              @RequestParam(required = false)
                              @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
                              java.time.LocalDate proximaData,
                              Authentication auth, RedirectAttributes flash) {
         try {
-            service.acompanhar(id, status, proximaEtapa, proximaData, auth.getName());
+            service.acompanhar(id, status, Edital.marcoEscolhido(proximaEtapa, proximaEtapaOutra), proximaData, auth.getName());
             flash.addFlashAttribute("msg", "Acompanhamento atualizado.");
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());

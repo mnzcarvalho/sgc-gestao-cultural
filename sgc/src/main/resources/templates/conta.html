@@ -6,8 +6,25 @@
     <h1>Minha conta</h1>
     <p class="subtitulo">E-mail de acesso: <strong th:text="${usuario.email}">email</strong></p>
 
-    <h2><span class="indice" aria-hidden="true">01</span>Nome</h2>
-    <form class="cartao linha" method="post" th:action="@{/conta/nome}">
+    <h2><span class="indice" aria-hidden="true">01</span>Foto e nome</h2>
+    <div class="cartao perfil-foto">
+        <div class="foto-grande" aria-hidden="true">
+            <img th:if="${usuario.fotoUrl}" th:src="@{${usuario.fotoUrl}}" alt="" width="96" height="96" data-foto-atual>
+            <span th:unless="${usuario.fotoUrl}" th:text="${#strings.toUpperCase(#strings.substring(usuario.nome, 0, 1))}">A</span>
+        </div>
+        <div class="perfil-foto-acoes">
+            <form method="post" enctype="multipart/form-data" th:action="@{/conta/foto}" class="linha">
+                <div class="campo"><label for="foto" th:text="${usuario.fotoUrl} ? 'Trocar foto' : 'Adicionar foto'">Adicionar foto</label>
+                    <input id="foto" type="file" name="foto" accept="image/jpeg,image/png" required data-previa></div>
+                <button class="botao sec" type="submit">Enviar foto</button>
+            </form>
+            <p class="ajuda mt-0">JPG ou PNG, até 5 MB. Aparece no menu e na equipe dos projetos de que você participa.</p>
+            <form th:if="${usuario.fotoUrl}" method="post" th:action="@{/conta/foto/remover}">
+                <button class="botao perigo pequeno" type="submit">Tirar foto</button>
+            </form>
+        </div>
+    </div>
+    <form class="cartao linha mt-4" method="post" th:action="@{/conta/nome}">
         <div class="campo"><label for="nome">Nome</label>
             <input id="nome" type="text" name="nome" maxlength="255" required th:value="${usuario.nome}"></div>
         <button class="botao" type="submit">Salvar nome</button>

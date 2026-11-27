@@ -1,5 +1,6 @@
 package br.edu.aesa.sgc.contato;
 
+import br.edu.aesa.sgc.documento.DocumentoService;
 import br.edu.aesa.sgc.projeto.RegraDeNegocioException;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
@@ -14,9 +15,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ContatoController {
 
     private final ContatoService service;
+    private final DocumentoService documentos;
 
-    public ContatoController(ContatoService service) {
+    public ContatoController(ContatoService service, DocumentoService documentos) {
         this.service = service;
+        this.documentos = documentos;
     }
 
     @GetMapping("/contatos/novo")
@@ -42,6 +45,7 @@ public class ContatoController {
     public String editar(@PathVariable Long id, Authentication auth, Model model) {
         model.addAttribute("contatoForm", ContatoForm.de(service.buscar(id, auth.getName())));
         preparar(model, "Editar pessoa", "/contatos/" + id);
+        comDocumentos(model, id, auth);
         return "contato-form";
     }
 
@@ -51,6 +55,7 @@ public class ContatoController {
         if (erros.hasErrors()) {
             service.buscar(id, auth.getName());
             preparar(model, "Editar pessoa", "/contatos/" + id);
+            comDocumentos(model, id, auth);
             return "contato-form";
         }
         service.editar(id, contatoForm, auth.getName());
@@ -67,6 +72,11 @@ public class ContatoController {
             flash.addFlashAttribute("erro", e.getMessage());
         }
         return "redirect:/pessoas";
+    }
+
+    private void comDocumentos(Model model, Long contatoId, Authentication auth) {
+        model.addAttribute("contatoId", contatoId);
+        model.addAttribute("documentos", documentos.daPessoaDaAgenda(contatoId, auth.getName()));
     }
 
     private void preparar(Model model, String titulo, String acao) {

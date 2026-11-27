@@ -54,12 +54,20 @@
         <tr th:each="l : ${equipe.linhas}" th:attr="data-id=${l.integrante.id}">
             <td>
                 <button type="button" class="alca" th:if="${gestor}" th:attr="aria-label='Mover ' + ${l.integrante.nome} + ' (setas para cima e para baixo)'">⠿</button>
-                <span th:text="${l.integrante.nome}">Pessoa</span>
+                <span class="pessoa-linha">
+                    <img class="mini-avatar" th:if="${l.integrante.usuario != null and l.integrante.usuario.fotoUrl != null}"
+                         th:src="@{${l.integrante.usuario.fotoUrl}}" alt="" width="24" height="24" loading="lazy">
+                    <span class="mini-avatar" aria-hidden="true" th:unless="${l.integrante.usuario != null and l.integrante.usuario.fotoUrl != null}"
+                          th:text="${#strings.toUpperCase(#strings.substring(l.integrante.nome, 0, 1))}">A</span>
+                    <span th:text="${l.integrante.nome}">Pessoa</span>
+                </span>
                 <span class="selo" th:if="${l.integrante.contato != null}">só você vê</span>
             </td>
-            <td class="suave">
-                <span th:text="${l.integrante.email}" th:if="${l.integrante.email != null}">email</span>
-                <span th:if="${l.integrante.telefone != null}" th:text="${l.integrante.telefone}">telefone</span>
+            <td class="suave contato">
+                <div th:if="${l.integrante.email != null}" th:with="e=${l.integrante.email}"><span
+                        th:text="${#strings.substringBefore(e, '@')}">ana</span><wbr><span
+                        th:text="'@' + ${#strings.substringAfter(e, '@')}">@exemplo.com</span></div>
+                <div class="data" th:if="${l.integrante.telefone != null}" th:text="${l.integrante.telefone}">telefone</div>
             </td>
             <td>
                 <span class="selo" th:each="f : ${l.integrante.funcoes}" th:text="${f.nome}">Função</span>

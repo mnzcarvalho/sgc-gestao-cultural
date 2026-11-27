@@ -12,6 +12,31 @@ import java.util.List;
 @Table(name = "editais")
 public class Edital {
 
+    /** Marcos comuns de um edital, na ordem em que costumam acontecer. Fora desta lista, a pessoa escolhe "Outra" e escreve. */
+    public static final List<String> MARCOS = List.of(
+            "Resultado da habilitação", "Resultado preliminar", "Prazo de recurso", "Resultado final",
+            "Envio dos documentos de habilitação", "Assinatura do termo", "Recebimento do recurso",
+            "Início da execução", "Relatório de execução", "Prestação de contas");
+
+    /** Valor do item "Outra" na lista de marcos. */
+    public static final String OUTRO_MARCO = "OUTRA";
+
+    /** Junta a escolha da lista com o texto livre de "Outra". */
+    public static String marcoEscolhido(String opcao, String outra) {
+        if (!OUTRO_MARCO.equals(opcao)) {
+            return opcao;
+        }
+        if (outra == null || outra.isBlank()) {
+            throw new br.edu.aesa.sgc.projeto.RegraDeNegocioException("Escreva qual é o próximo marco.");
+        }
+        return outra;
+    }
+
+    /** O marco atual não está na lista (foi escrito em "Outra"). */
+    public boolean isMarcoPersonalizado() {
+        return proximaEtapa != null && !MARCOS.contains(proximaEtapa);
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

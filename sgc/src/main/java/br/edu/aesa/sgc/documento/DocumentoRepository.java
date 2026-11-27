@@ -24,6 +24,9 @@ public interface DocumentoRepository extends JpaRepository<Documento, Long> {
             + "and d.validade >= :de and d.validade <= :ate order by d.validade")
     List<Documento> comValidadeEntre(Collection<Long> projetoIds, LocalDate de, LocalDate ate);
 
+    @EntityGraph(attributePaths = {"dono", "projeto", "categoria"})
+    List<Documento> findByDonoIdOrderByEnviadoEmDesc(Long integranteId);
+
     long countByCategoriaId(Long categoriaId);
 
     long countByDonoContatoId(Long contatoId);

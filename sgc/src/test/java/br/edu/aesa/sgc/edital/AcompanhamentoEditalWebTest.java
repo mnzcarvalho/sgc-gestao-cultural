@@ -69,6 +69,24 @@ class AcompanhamentoEditalWebTest {
 
     @Test
     @WithMockUser("ana@teste.com")
+    void marcoForaDaListaVemDeOutra() throws Exception {
+        mvc.perform(post("/editais/" + edital.getId() + "/acompanhar").with(csrf())
+                        .param("status", "INSCRITO").param("proximaEtapa", "OUTRA").param("proximaEtapaOutra", "Visita técnica")
+                        .param("proximaData", hoje.plusDays(3).toString()))
+                .andExpect(flash().attributeExists("msg"));
+        assertEquals("Visita técnica", editais.findById(edital.getId()).orElseThrow().getProximaEtapa());
+        mvc.perform(get("/editais/" + edital.getId()))
+                .andExpect(content().string(containsString("<option value=\"OUTRA\" selected=\"selected\">")))
+                .andExpect(content().string(containsString("value=\"Visita técnica\"")));
+
+        mvc.perform(post("/editais/" + edital.getId() + "/acompanhar").with(csrf())
+                        .param("status", "INSCRITO").param("proximaEtapa", "OUTRA").param("proximaEtapaOutra", " ")
+                        .param("proximaData", hoje.plusDays(3).toString()))
+                .andExpect(flash().attribute("erro", "Escreva qual é o próximo marco."));
+    }
+
+    @Test
+    @WithMockUser("ana@teste.com")
     void gestorMudaSituacaoEMarcoERegistraNoHistorico() throws Exception {
         mvc.perform(post("/editais/" + edital.getId() + "/acompanhar").with(csrf())
                         .param("status", "INSCRITO").param("proximaEtapa", "Resultado preliminar")
