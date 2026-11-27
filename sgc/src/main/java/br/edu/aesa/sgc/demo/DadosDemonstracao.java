@@ -65,8 +65,10 @@ import java.util.List;
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class DadosDemonstracao implements ApplicationRunner {
 
-    public static final String SENHA = "Demo-sgc-2026";
-    static final String DOMINIO = "@sgc-demo.test";
+    public static final String SENHA = "teste123";
+    /** E-mails das contas, na ordem: Marina, Rafael, Juliana, Tiago, Lúcia. */
+    static final List<String> EMAILS = List.of(
+            "teste1@sgc.com", "teste2@sgc.com", "teste3@sgc.com", "teste4@sgc.com", "teste5@sgc.com");
 
     private static final Logger log = LoggerFactory.getLogger(DadosDemonstracao.class);
 
@@ -113,13 +115,13 @@ public class DadosDemonstracao implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        if (usuarios.findByEmail("marina" + DOMINIO).isPresent()) {
+        if (usuarios.findByEmail(EMAILS.get(0)).isPresent()) {
             log.info("Dados de demonstração já existem; nada a fazer.");
             return;
         }
         catalogoInicial.run(args);   // garante funções e categorias padrão antes de usar
         transacao.executeWithoutResult(s -> criarTudo());
-        log.info("Dados de demonstração criados: 5 contas ({}), senha {}.", DOMINIO, SENHA);
+        log.info("Dados de demonstração criados: 5 contas ({} a {}).", EMAILS.get(0), EMAILS.get(4));
     }
 
     // ------------------------------------------------------------------ cenário
@@ -129,19 +131,19 @@ public class DadosDemonstracao implements ApplicationRunner {
         funcoes = padroes(TipoOpcao.FUNCAO);
         categorias = padroes(TipoOpcao.CATEGORIA_DOC);
 
-        Usuario marina = conta("Marina Albuquerque", "marina", new Color(0xC2410C),
+        Usuario marina = conta("Marina Albuquerque", EMAILS.get(0), new Color(0xC2410C),
                 "Produtora cultural em Recife desde 2012. Coordenou o Festival Frevo na Rua e projetos do Funcultura e da PNAB.",
                 "https://marina.sgc-demo.test");
-        Usuario rafael = conta("Rafael Nascimento", "rafael", new Color(0x1D4ED8),
+        Usuario rafael = conta("Rafael Nascimento", EMAILS.get(1), new Color(0x1D4ED8),
                 "Músico e produtor musical de Olinda. Pesquisa maracatu de baque solto e música eletrônica.",
                 "https://rafael.sgc-demo.test");
-        Usuario juliana = conta("Juliana Ferraz", "juliana", new Color(0x7C3AED),
+        Usuario juliana = conta("Juliana Ferraz", EMAILS.get(2), new Color(0x7C3AED),
                 "Cineasta de Caruaru. Dirigiu três curtas exibidos em festivais do Nordeste.",
                 null);
-        Usuario tiago = conta("Tiago Moura", "tiago", new Color(0x0F766E),
+        Usuario tiago = conta("Tiago Moura", EMAILS.get(3), new Color(0x0F766E),
                 "Fotógrafo e designer gráfico. Assina a identidade visual de festivais e exposições em Pernambuco.",
                 "https://tiago.sgc-demo.test");
-        Usuario lucia = conta("Lúcia Barbosa", "lucia", new Color(0xA16207),
+        Usuario lucia = conta("Lúcia Barbosa", EMAILS.get(4), new Color(0xA16207),
                 "Arte-educadora em Garanhuns. Leva xilogravura e literatura de cordel para escolas públicas.",
                 null);
 
@@ -419,8 +421,8 @@ public class DadosDemonstracao implements ApplicationRunner {
         return mapa;
     }
 
-    private Usuario conta(String nome, String login, Color cor, String mini, String link) {
-        Usuario u = new Usuario(nome, login + DOMINIO, encoder.encode(SENHA));
+    private Usuario conta(String nome, String email, Color cor, String mini, String link) {
+        Usuario u = new Usuario(nome, email, encoder.encode(SENHA));
         u.definirPerfil(mini, link);
         u.definirFoto(armazenamento.guardarBytes(avatar(nome, cor), "png"));
         return usuarios.save(u);

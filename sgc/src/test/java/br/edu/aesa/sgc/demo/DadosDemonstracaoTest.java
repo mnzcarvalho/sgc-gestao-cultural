@@ -45,11 +45,11 @@ class DadosDemonstracaoTest {
     @Autowired MockMvc mvc;
 
     @Test
-    @WithMockUser("marina@sgc-demo.test")
+    @WithMockUser("teste1@sgc.com")
     void cincoContasDezProjetosColaborandoEmFasesDiferentes() throws Exception {
         carga.run(new DefaultApplicationArguments());   // segunda vez: não pode duplicar
 
-        List<Usuario> contas = usuarios.findAll().stream().filter(u -> u.getEmail().endsWith(DadosDemonstracao.DOMINIO)).toList();
+        List<Usuario> contas = usuarios.findAll().stream().filter(u -> DadosDemonstracao.EMAILS.contains(u.getEmail())).toList();
         assertEquals(5, contas.size());
         contas.forEach(u -> {
             assertTrue(encoder.matches(DadosDemonstracao.SENHA, u.getSenhaHash()));
@@ -66,7 +66,7 @@ class DadosDemonstracaoTest {
 
         mvc.perform(get("/")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Documentário Mestres do Agreste")));
-        Long mestres = participacoes.findDoUsuario(usuarios.findByEmail("marina@sgc-demo.test").orElseThrow().getId()).stream()
+        Long mestres = participacoes.findDoUsuario(usuarios.findByEmail("teste1@sgc.com").orElseThrow().getId()).stream()
                 .map(Participacao::getProjeto).filter(p -> p.getNome().startsWith("Documentário")).findFirst().orElseThrow().getId();
         mvc.perform(get("/projetos/" + mestres)).andExpect(status().isOk());
         mvc.perform(get("/projetos/" + mestres + "/tarefas")).andExpect(status().isOk());
