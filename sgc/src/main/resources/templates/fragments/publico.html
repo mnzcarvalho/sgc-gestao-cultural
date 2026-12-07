@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  Peças das páginas públicas (para quem ainda não tem conta):
+    topo(ativo) -> barra com marca, Início, Sobre, Entrar e Criar conta
+    rodape      -> rodapé com créditos do projeto
+-->
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<body>
+<header class="topo-publico" th:fragment="topo(ativo)">
+    <a class="marca-publica" th:href="@{/inicio}">
+        <span class="selo-marca" aria-hidden="true">S</span>
+        <span>SGC<small>Sistema de Gestão Cultural</small></span>
+    </a>
+    <nav aria-label="Navegação do site">
+        <a th:href="@{/inicio}" th:classappend="${ativo == 'inicio'} ? 'ativo'"
+           th:attr="aria-current=${ativo == 'inicio'} ? 'page' : null">Início</a>
+        <a th:href="@{/sobre}" th:classappend="${ativo == 'sobre'} ? 'ativo'"
+           th:attr="aria-current=${ativo == 'sobre'} ? 'page' : null">Sobre</a>
+        <th:block th:unless="${logado}">
+            <a th:href="@{/login}">Entrar</a>
+            <a class="botao pequeno" th:href="@{/cadastro}">Criar conta</a>
+        </th:block>
+        <a class="botao pequeno" th:if="${logado}" th:href="@{/}">Ir para o sistema</a>
+    </nav>
+</header>
+
+<footer class="rodape-publico" th:fragment="rodape">
+    <span><b>SGC</b> · Gestão Cultural · Pernambuco</span>
+    <span>Projeto acadêmico AESA-CESA · Análise e Desenvolvimento de Sistemas · 2026</span>
+</footer>
+</body>
+</html>

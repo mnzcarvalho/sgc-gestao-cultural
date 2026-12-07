@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/entrada :: cabeca('Gestão cultural para artistas e produtores de Pernambuco')}"></head>
+<body class="publico">
+<header th:replace="~{fragments/publico :: topo('inicio')}"></header>
+
+<main>
+    <section class="abertura">
+        <div class="abertura-texto">
+            <p class="sobretitulo">Para artistas independentes e produtores culturais</p>
+            <h1>
+                <span class="linha-titulo">Menos papel,</span>
+                <span class="linha-titulo">mais <em>palco</em>.</span>
+            </h1>
+            <p class="abertura-apoio">O SGC reúne projetos, equipe, documentos e editais de Pernambuco em um só lugar,
+                para você gastar o tempo com a obra e não com a planilha.</p>
+            <div class="abertura-acoes">
+                <a class="botao" th:href="@{/cadastro}">Criar conta grátis</a>
+                <a class="botao sec" th:href="@{/sobre}">Conhecer o projeto</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cards culturais. Ilustrações em static/img/cultura/ (JPG 800px, fundo creme #FCEBD9 igual ao do card); enquanto não existirem, aparece o fundo provisório. -->
+    <section class="culturas" aria-labelledby="titulo-culturas">
+        <div class="secao-cabeca">
+            <p class="sobretitulo">O que a gente ajuda a pôr de pé</p>
+            <h2 id="titulo-culturas">A cultura pernambucana em <em>cada projeto</em></h2>
+        </div>
+        <div class="cards-cultura">
+            <article class="card-cultura">
+                <div class="card-imagem">
+                    <img th:src="@{/img/cultura/capoeira.jpg}" alt="Ilustração de uma roda de capoeira: um jogador em pleno salto, outro na ginga e a roda com berimbau e pandeiro"
+                         loading="lazy" width="800" height="875" onerror="this.remove()">
+                </div>
+                <div class="card-texto">
+                    <span class="card-numero">01</span>
+                    <h3>Representações culturais</h3>
+                    <p>Capoeira, maracatu, frevo, teatro e dança. Organize a equipe, os ensaios e a
+                        documentação de cada apresentação.</p>
+                </div>
+            </article>
+            <article class="card-cultura">
+                <div class="card-imagem">
+                    <img th:src="@{/img/cultura/gastronomia.jpg}" alt="Ilustração de uma banca de comida de rua: a vendedora entrega uma tapioca a uma cliente, com bolo de rolo, cuscuz e frutas na mesa"
+                         loading="lazy" width="800" height="1000" onerror="this.remove()">
+                </div>
+                <div class="card-texto">
+                    <span class="card-numero">02</span>
+                    <h3>Gastronomia</h3>
+                    <p>Saberes e sabores que também são cultura. Festivais, feiras e projetos de culinária
+                        tradicional cabem nos editais e no SGC.</p>
+                </div>
+            </article>
+            <article class="card-cultura">
+                <div class="card-imagem">
+                    <img th:src="@{/img/cultura/coco.jpg}" alt="Ilustração de um coco de roda: casal dançando, tocador de tambor e roda batendo palmas"
+                         loading="lazy" width="800" height="915" onerror="this.remove()">
+                </div>
+                <div class="card-texto">
+                    <span class="card-numero">03</span>
+                    <h3>Patrimônio histórico</h3>
+                    <p>Coco de roda, bandas de pífano, mestres e tradições que passam de geração em geração.
+                        Registre, preserve e leve esses projetos aos editais.</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="recursos" aria-labelledby="titulo-recursos">
+        <div class="secao-cabeca">
+            <p class="sobretitulo">Como funciona</p>
+            <h2 id="titulo-recursos">Do edital à prestação de contas</h2>
+        </div>
+        <ol class="lista-recursos">
+            <li><b>Editais de PE</b>Os editais do Mapa Cultural de Pernambuco chegam sozinhos, com filtros por área,
+                município e valor.</li>
+            <li><b>Projetos e equipe</b>Cada produção com sua equipe, funções e papéis de acesso.</li>
+            <li><b>Documentos</b>Validade sob controle por pessoa, com alerta antes de vencer.</li>
+            <li><b>Conferência</b>O sistema confere o que o edital pede e mostra o que ainda falta.</li>
+            <li><b>Orçamento</b>Por etapa, no formato dos editais, com teto e exportação.</li>
+            <li><b>Ficha técnica</b>Mini currículo da equipe pronto para colar na inscrição.</li>
+        </ol>
+    </section>
+
+    <section class="chamada">
+        <h2>Seu próximo projeto começa <em>organizado</em>.</h2>
+        <div class="abertura-acoes">
+            <a class="botao" th:href="@{/cadastro}">Criar conta</a>
+            <a class="botao sec" th:href="@{/login}">Já tenho conta</a>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/publico :: rodape}"></footer>
+</body>
+</html>

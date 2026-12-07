@@ -118,13 +118,29 @@ class SegurancaWebTest {
 
     @Test
     void paginasProtegidasRedirecionamOAnonimoParaOLogin() throws Exception {
-        for (String url : new String[]{"/", "/projetos", "/projetos/novo", "/projetos/" + projeto.getId(),
+        for (String url : new String[]{"/projetos", "/projetos/novo", "/projetos/" + projeto.getId(),
                 "/historico", "/conta", "/pessoas", "/projetos/" + projeto.getId() + "/documentos",
                 "/projetos/" + projeto.getId() + "/editais", "/documentos/1/arquivo"}) {
             mvc.perform(get(url))
                     .andExpect(status().is3xxRedirection())
                     .andExpect(redirectedUrlPattern("**/login"));
         }
+    }
+
+    @Test
+    void enderecoDoSiteLevaOVisitanteAnonimoParaAApresentacao() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/inicio"));
+    }
+
+    @Test
+    void paginasPublicasAbremSemLogin() throws Exception {
+        mvc.perform(get("/inicio")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Representações culturais")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Patrimônio histórico")));
+        mvc.perform(get("/sobre")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Sobre o projeto")));
     }
 
     @Test

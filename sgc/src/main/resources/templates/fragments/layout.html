@@ -9,6 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="'SGC - ' + ${titulo}">SGC</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/icone.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&amp;family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
@@ -40,6 +41,12 @@
             <a th:href="@{/historico}" th:classappend="${ativo == 'historico'} ? 'ativo'" th:attr="aria-current=${ativo == 'historico'} ? 'page' : null">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 Histórico</a>
+            <a th:href="@{/chat}" th:classappend="${ativo == 'chat'} ? 'ativo'" th:attr="aria-current=${ativo == 'chat'} ? 'page' : null">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                Chat
+                <span class="menu-contador" th:if="${chatNaoLidas != null and chatNaoLidas > 0}"
+                      th:text="${chatNaoLidas > 99 ? '99+' : chatNaoLidas}"
+                      th:attr="aria-label=${chatNaoLidas} + ' mensagens não lidas'">3</span></a>
         </nav>
         <div class="conta">
             <a class="perfil" th:href="@{/conta}" th:classappend="${ativo == 'conta'} ? 'ativo'" th:attr="aria-current=${ativo == 'conta'} ? 'page' : null">

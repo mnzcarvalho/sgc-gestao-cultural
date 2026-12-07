@@ -32,9 +32,9 @@ class CadastroLoginTest {
     }
 
     @Test
-    void paginaInicialExigeLogin() throws Exception {
+    void paginaInicialMostraApresentacaoParaQuemNaoEntrou() throws Exception {
         mvc.perform(get("/")).andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"));
+                .andExpect(redirectedUrlPattern("**/inicio"));
     }
 
     @Test

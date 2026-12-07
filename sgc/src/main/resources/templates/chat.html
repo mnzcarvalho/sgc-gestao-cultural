@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Chat', 'chat', ~{::main})}">
+<body>
+<main class="chat-pagina" th:classappend="${tela != null} ? 'com-conversa'">
+    <h1>Chat</h1>
+    <p class="subtitulo">Converse com a equipe de cada projeto ou, em particular, com quem divide projetos com você.</p>
+
+    <div class="chat">
+        <!-- Lista de conversas -->
+        <nav class="chat-lista" aria-label="Conversas">
+            <h2 class="chat-grupo">Projetos</h2>
+            <p class="chat-vazio" th:if="${#lists.isEmpty(painel.projetos)}">
+                Você ainda não participa de nenhum projeto. <a th:href="@{/projetos}">Criar um projeto</a>
+            </p>
+            <ul th:unless="${#lists.isEmpty(painel.projetos)}">
+                <li th:each="c : ${painel.projetos}" th:insert="~{::item-conversa}"></li>
+            </ul>
+
+            <h2 class="chat-grupo">Pessoas</h2>
+            <p class="chat-vazio" th:if="${#lists.isEmpty(painel.pessoas)}">
+                Quando alguém entrar na equipe de um projeto seu, aparece aqui para conversar.
+            </p>
+            <ul th:unless="${#lists.isEmpty(painel.pessoas)}">
+                <li th:each="c : ${painel.pessoas}" th:insert="~{::item-conversa}"></li>
+            </ul>
+        </nav>
+
+        <!-- Conversa aberta -->
+        <section class="chat-conversa" th:if="${tela != null}" aria-labelledby="titulo-conversa"
+                 data-chat th:attr="data-novas=@{${tela.conversa.url()} + '/novas'},data-ultimo=${tela.ultimoId}">
+            <header class="chat-cabeca">
+                <a class="chat-voltar" th:href="@{/chat}" aria-label="Voltar para as conversas">&larr;</a>
+                <img class="chat-avatar" th:if="${tela.conversa.fotoUrl}" th:src="@{${tela.conversa.fotoUrl}}" alt="" width="40" height="40">
+                <span class="chat-avatar" th:unless="${tela.conversa.fotoUrl}" th:classappend="${tela.conversa.tipo.name() == 'PROJETO'} ? 'projeto'"
+                      th:text="${tela.conversa.inicial}" aria-hidden="true">P</span>
+                <div>
+                    <h2 id="titulo-conversa" th:text="${tela.conversa.nome}">Nome</h2>
+                    <p th:text="${tela.detalhe}">detalhe</p>
+                </div>
+                <a class="botao sec pequeno" th:if="${tela.conversa.tipo.name() == 'PROJETO'}"
+                   th:href="@{/projetos/{id}(id=${tela.conversa.id})}">Abrir projeto</a>
+            </header>
+
+            <div class="chat-rolagem" tabindex="0" aria-label="Mensagens">
+                <p class="chat-comeco" th:if="${#lists.isEmpty(tela.mensagens)}">Nenhuma mensagem ainda. Escreva a primeira.</p>
+                <ol class="chat-mensagens" th:classappend="${tela.conversa.tipo.name() == 'PESSOA'} ? 'pessoal'"
+                    aria-live="polite" th:with="mensagens=${tela.mensagens}">
+                    <th:block th:fragment="mensagens">
+                        <li th:each="m : ${mensagens}" class="msg-chat"
+                            th:classappend="${m.remetente.email == meuEmail} ? 'minha'" th:attr="data-id=${m.id}">
+                            <span class="msg-autor" th:unless="${m.remetente.email == meuEmail}" th:text="${m.remetente.nome}">Autor</span>
+                            <p th:text="${m.texto}">Texto</p>
+                            <time th:datetime="${m.quando}"
+                                  th:text="${m.quando.toLocalDate().equals(#temporals.createToday())} ? ${#temporals.format(m.quando, 'HH:mm')} : ${#temporals.format(m.quando, 'dd/MM HH:mm')}">10:00</time>
+                        </li>
+                    </th:block>
+                </ol>
+                <span id="fim"></span>
+            </div>
+
+            <form class="chat-envio" method="post" th:if="${tela.podeEnviar}" th:action="@{${tela.conversa.url()}}" data-chat-envio>
+                <label class="so-leitor" for="texto-mensagem">Mensagem</label>
+                <textarea id="texto-mensagem" name="texto" rows="1" maxlength="2000" required
+                          placeholder="Escreva uma mensagem"></textarea>
+                <button class="botao" type="submit">Enviar</button>
+            </form>
+            <p class="chat-so-leitura" th:unless="${tela.podeEnviar}">Esta conversa está só para leitura.</p>
+        </section>
+
+        <section class="chat-conversa chat-escolha" th:if="${tela == null}">
+            <p>Escolha uma conversa na lista.</p>
+        </section>
+    </div>
+
+    <!-- Uma linha da lista (usada acima para projetos e pessoas) -->
+    <th:block th:if="false">
+        <a th:fragment="item-conversa" class="chat-item" th:href="@{${c.url()}}"
+           th:classappend="${tela != null and tela.conversa.tipo == c.tipo and tela.conversa.id == c.id} ? 'ativa'"
+           th:attr="aria-current=${tela != null and tela.conversa.tipo == c.tipo and tela.conversa.id == c.id} ? 'page' : null">
+            <img class="chat-avatar" th:if="${c.fotoUrl}" th:src="@{${c.fotoUrl}}" alt="" width="40" height="40">
+            <span class="chat-avatar" th:unless="${c.fotoUrl}" th:classappend="${c.tipo.name() == 'PROJETO'} ? 'projeto'"
+                  th:text="${c.inicial}" aria-hidden="true">P</span>
+            <span class="chat-item-texto">
+                <b th:text="${c.nome}">Nome</b>
+                <small th:if="${c.ultima != null}"
+                       th:text="${c.previa(meuEmail)}">Ana: oi</small>
+                <small th:if="${c.ultima == null}">Sem mensagens</small>
+            </span>
+            <span class="chat-nao-lidas" th:if="${c.naoLidas > 0}" th:text="${c.naoLidas}"
+                  th:attr="aria-label=${c.naoLidas} + ' não lidas'">2</span>
+        </a>
+    </th:block>
+</main>
+</body>
+</html>

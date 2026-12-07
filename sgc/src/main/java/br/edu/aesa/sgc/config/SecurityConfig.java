@@ -10,6 +10,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 
 import java.util.List;
 
@@ -34,9 +35,19 @@ public class SecurityConfig {
     SecurityFilterChain filtros(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/login", "/cadastro", "/css/**", "/js/**", "/error").permitAll()
+                .requestMatchers("/login", "/cadastro", "/inicio", "/sobre",
+                        "/css/**", "/js/**", "/img/**", "/error").permitAll()
                 .anyRequest().authenticated())
             .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/", true))
+            // visitante sem conta que abre o endereço do site vê a apresentação; as demais páginas pedem login
+            .exceptionHandling(e -> {
+                var apresentacao = new LoginUrlAuthenticationEntryPoint("/inicio");
+                var login = new LoginUrlAuthenticationEntryPoint("/login");
+                e.authenticationEntryPoint((request, response, erro) -> {
+                    String caminho = request.getRequestURI().substring(request.getContextPath().length());
+                    ("/".equals(caminho) || caminho.isEmpty() ? apresentacao : login).commence(request, response, erro);
+                });
+            })
             .logout(l -> l.logoutSuccessUrl("/login?logout"));
         return http.build();
     }

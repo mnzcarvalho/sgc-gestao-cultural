@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/entrada :: cabeca('Sobre o projeto')}"></head>
+<body class="publico">
+<header th:replace="~{fragments/publico :: topo('sobre')}"></header>
+
+<main class="sobre">
+    <section class="abertura">
+        <div class="abertura-texto">
+            <p class="sobretitulo">Sobre o projeto</p>
+            <h1><span class="linha-titulo">Feito para quem</span> <span class="linha-titulo">faz <em>cultura</em>.</span></h1>
+            <p class="abertura-apoio">O SGC (Sistema de Gestão Cultural) é uma plataforma web para artistas
+                independentes e produtores culturais de Pernambuco organizarem seus projetos, equipes,
+                documentos e editais em um só lugar.</p>
+        </div>
+    </section>
+
+    <section class="sobre-blocos">
+        <article>
+            <h2>O problema</h2>
+            <p>Quem produz cultura costuma cuidar de tudo sozinho: acompanhar editais, juntar documentos de cada
+                integrante, controlar validades, montar orçamento e ficha técnica. Essas informações ficam
+                espalhadas em pastas, planilhas e conversas de WhatsApp, e um documento vencido pode custar
+                uma inscrição.</p>
+        </article>
+        <article>
+            <h2>A proposta</h2>
+            <p>Centralizar a rotina da produção cultural: o produtor cadastra o projeto, monta a equipe, guarda
+                os documentos de cada pessoa e o sistema avisa o que está para vencer e o que falta para o edital.
+                Os editais de Pernambuco são trazidos automaticamente do Mapa Cultural de PE.</p>
+        </article>
+        <article>
+            <h2>Para quem</h2>
+            <ul>
+                <li>Artistas independentes (música, dança, teatro, audiovisual, artes visuais)</li>
+                <li>Produtores e coletivos culturais</li>
+                <li>Mestres e grupos da cultura popular</li>
+                <li>Quem está começando a participar de editais (PNAB, Funcultura, LPG)</li>
+            </ul>
+        </article>
+        <article>
+            <h2>Origem</h2>
+            <p>O SGC é um trabalho acadêmico do curso de Análise e Desenvolvimento de Sistemas da AESA-CESA,
+                desenvolvido em 2026 nas disciplinas PDSOB e PDSCOB.</p>
+        </article>
+    </section>
+
+    <section class="chamada">
+        <h2>Quer experimentar?</h2>
+        <div class="abertura-acoes">
+            <a class="botao" th:href="@{/cadastro}">Criar conta</a>
+            <a class="botao sec" th:href="@{/login}">Entrar</a>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/publico :: rodape}"></footer>
+</body>
+</html>

@@ -615,7 +615,87 @@
         });
     }
 
+    // ---------- chat ----------
+    // Envia sem recarregar e busca mensagens novas a cada poucos segundos (só com a aba visível).
+
+    function iniciarChat(secao) {
+        const rolagem = secao.querySelector('.chat-rolagem');
+        const lista = secao.querySelector('.chat-mensagens');
+        const form = secao.querySelector('form[data-chat-envio]');
+        const urlNovas = secao.dataset.novas;
+        let ultimo = Number(secao.dataset.ultimo || 0);
+        let buscando = false;
+        let pendente = false; // pediram de novo enquanto buscava (ex.: acabou de enviar)
+
+        const noFim = () => rolagem.scrollHeight - rolagem.scrollTop - rolagem.clientHeight < 80;
+        const descer = () => { rolagem.scrollTop = rolagem.scrollHeight; };
+        rolagem.style.scrollBehavior = 'auto';
+        descer();
+        rolagem.style.scrollBehavior = '';
+
+        function buscar() {
+            if (buscando) { pendente = true; return Promise.resolve(); }
+            buscando = true;
+            return fetch(urlNovas + '?depois=' + ultimo, { credentials: 'same-origin', headers: { 'X-SGC-Script': '1' } })
+                .then(r => r.ok ? r.text() : '')
+                .then(html => {
+                    if (!html.trim()) return;
+                    const estavaNoFim = noFim();
+                    const molde = document.createElement('template');
+                    molde.innerHTML = html;
+                    molde.content.querySelectorAll('li[data-id]').forEach(li => {
+                        const id = Number(li.dataset.id);
+                        if (id <= ultimo) return;
+                        li.classList.add('nova');
+                        lista.appendChild(li);
+                        ultimo = id;
+                    });
+                    secao.querySelector('.chat-comeco')?.remove();
+                    if (estavaNoFim) descer();
+                })
+                .catch(() => { /* sem rede: tenta de novo na próxima volta */ })
+                .finally(() => {
+                    buscando = false;
+                    if (pendente) { pendente = false; buscar().then(descer); }
+                });
+        }
+
+        setInterval(() => { if (!document.hidden) buscar(); }, 4000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
+
+        if (!form) return;
+        const campo = form.querySelector('textarea');
+        const ajustar = () => {
+            campo.style.height = 'auto';
+            if (campo.value) campo.style.height = Math.min(campo.scrollHeight, 160) + 'px'; // vazio: volta a uma linha
+        };
+        campo.addEventListener('input', ajustar);
+        campo.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                form.requestSubmit();
+            }
+        });
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            const texto = campo.value.trim();
+            if (!texto) return;
+            const botao = form.querySelector('button');
+            botao.disabled = true;
+            enviar(form.action, new URLSearchParams({ texto }))
+                .then(() => {
+                    campo.value = '';
+                    ajustar();
+                    return buscar().then(descer);
+                })
+                .catch(erro => avisar(erro.message, true))
+                .finally(() => { botao.disabled = false; campo.focus(); });
+        });
+    }
+
     // ---------- início ----------
+
+    document.querySelectorAll('[data-chat]').forEach(iniciarChat);
 
     document.querySelectorAll('[data-quadro]').forEach(iniciarQuadro);
     document.querySelectorAll('tbody[data-ordenavel]').forEach(iniciarEquipe);
