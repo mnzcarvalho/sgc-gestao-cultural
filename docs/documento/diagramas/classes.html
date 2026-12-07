@@ -1,0 +1,51 @@
+<html><body style="margin:0;background:#fff"><svg id="d" xmlns="http://www.w3.org/2000/svg" width="2000" height="1560"></svg>
+<script src="desenho.js"></script><script>
+classe('usuario', 30, 30, 'Usuario', ['- id: Long','- nome: String','- email: String','- senhaHash: String','- miniCurriculo: String','- linkPortfolio: String','- foto: String'],
+  ['+ alterarNome(nome: String)','+ alterarSenhaHash(hash: String)','+ definirPerfil(mini: String, link: String)','+ definirFoto(foto: String)']);
+classe('contato', 560, 30, 'Contato', ['- id: Long','- nome: String','- email: String','- telefone: String','- observacao: String'],
+  ['+ atualizar(nome, email, telefone, obs)','+ ehDe(usuarioId: Long): boolean']);
+classe('opcao', 1060, 30, 'Opcao', ['- id: Long','- nome: String','- tipo: TipoOpcao'],
+  ['+ renomear(nome: String)','+ ehPadrao(): boolean','+ ehDe(usuarioId: Long): boolean']);
+classe('papel', 30, 650, 'Papel', ['CRIADOR','GERENTE','COLABORADOR'], [], { estereotipo: 'enumeration', semMetodos: true, cor: '#f6efe2' });
+classe('tipo', 1600, 30, 'TipoOpcao', ['FUNCAO','CATEGORIA_DOC'], [], { estereotipo: 'enumeration', semMetodos: true, cor: '#f6efe2' });
+
+classe('participacao', 30, 470, 'Participacao', ['- id: Long','- papel: Papel'], []);
+classe('projeto', 470, 400, 'Projeto', ['- id: Long','- nome: String','- descricao: String','- prazoFinal: LocalDate','- limiteOrcamento: BigDecimal'],
+  ['+ editar(nome, descricao, prazoFinal)','+ adicionarPessoa(u: Usuario, p: Papel): Participacao','+ removerParticipacao(id: Long)','+ adicionarContato(c: Contato): Integrante','+ garantirIntegrante(u: Usuario): Integrante','+ participa(usuarioId: Long): boolean','+ ehGestor(usuarioId: Long): boolean','+ temPapel(usuarioId, papel): boolean']);
+classe('integrante', 1060, 470, 'Integrante', ['- id: Long','- posicao: int'],
+  ['+ definirFuncoes(funcoes: Collection<Opcao>)','+ temLogin(): boolean','+ ehUsuario(usuarioId: Long): boolean']);
+classe('documento', 1480, 650, 'Documento', ['- id: Long','- nomeOriginal: String','- nomeArmazenado: String','- validade: LocalDate','- enviadoEm: LocalDateTime'],
+  ['+ alterar(categoria: Opcao, validade)','+ visivelPara(usuarioId, gestor): boolean']);
+
+classe('tarefa', 30, 1000, 'Tarefa', ['- id: Long','- titulo: String','- status: StatusTarefa','- prazo: LocalDate','- posicao: int','- concluidaEm: LocalDateTime'],
+  ['+ mover(novo: StatusTarefa, pos: int, agora)','+ alterar(titulo, descricao, resp, prazo)','+ atrasada(hoje: LocalDate): boolean']);
+classe('edital', 500, 1000, 'Edital', ['- id: Long','- nome: String','- orgao: String','- prazoInscricao: LocalDate','- status: StatusInscricao','- documentosExigidos: List<String>'],
+  ['+ alterar(nome, orgao, prazo, link, docs)','+ acompanhar(novo: StatusInscricao, etapa, data)']);
+classe('item', 970, 1000, 'ItemOrcamento', ['- id: Long','- etapa: EtapaOrcamento','- descricao: String','- quantidade: BigDecimal','- valorUnitario: BigDecimal'], ['+ posicionar(posicao: int)']);
+classe('mensagem', 1350, 1000, 'Mensagem', ['- id: Long','- texto: String','- quando: LocalDateTime'], ['+ enviadaPor(usuarioId: Long): boolean']);
+classe('evento', 1700, 1000, 'Evento', ['- id: Long','- descricao: String','- quando: LocalDateTime','- visibilidade: Visibilidade'], []);
+
+classe('stTarefa', 30, 1370, 'StatusTarefa', ['A_FAZER','FAZENDO','FEITO'], [], { estereotipo: 'enumeration', semMetodos: true, cor: '#f6efe2' });
+classe('stInsc', 500, 1330, 'StatusInscricao', ['INTERESSE, PREPARANDO, INSCRITO,','EM_RECURSO, CONTEMPLADO, SUPLENTE,','NAO_CONTEMPLADO, EM_EXECUCAO,','PRESTANDO_CONTAS, CONCLUIDO'], [], { estereotipo: 'enumeration', semMetodos: true, cor: '#f6efe2' });
+
+ligar('usuario', 'participacao', { m1: '1', m2: '0..*' });
+ligar('projeto', 'participacao', { inicio: 'losango', m1: '1', m2: '0..*' });
+ligar('usuario', 'contato', { m1: '1', m2: '0..*', rotulo: 'agenda' });
+ligar('projeto', 'integrante', { inicio: 'losango', m1: '1', m2: '0..*', rotulo: 'equipe' });
+ligar('integrante', 'usuario', { m1: '0..*', m2: '0..1', de: [1150, 500], para: [200, 200] });
+ligar('integrante', 'contato', { m1: '0..*', m2: '0..1' });
+ligar('integrante', 'opcao', { m1: '0..*', m2: '0..*', rotulo: 'funções' });
+ligar('documento', 'integrante', { m1: '0..*', m2: '1', rotulo: 'dono' });
+ligar('documento', 'opcao', { m1: '0..*', m2: '1', rotulo: 'categoria' });
+ligar('projeto', 'documento', { m1: '1', m2: '0..*' });
+ligar('projeto', 'tarefa', { inicio: 'losango', m1: '1', m2: '0..*' });
+ligar('tarefa', 'integrante', { m1: '0..*', m2: '0..1', rotulo: 'responsável' });
+ligar('projeto', 'edital', { inicio: 'losango', m1: '1', m2: '0..*' });
+ligar('projeto', 'item', { inicio: 'losango', m1: '1', m2: '0..*' });
+ligar('projeto', 'mensagem', { m1: '0..1', m2: '0..*' });
+ligar('projeto', 'evento', { m1: '1', m2: '0..*' });
+ligar('participacao', 'papel', { tracejado: true, fim: 'seta' });
+ligar('opcao', 'tipo', { tracejado: true, fim: 'seta' });
+ligar('tarefa', 'stTarefa', { tracejado: true, fim: 'seta' });
+ligar('edital', 'stInsc', { tracejado: true, fim: 'seta' });
+</script></body></html>

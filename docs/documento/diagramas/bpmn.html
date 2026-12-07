@@ -1,0 +1,56 @@
+<html><body style="margin:0;background:#fff"><svg id="d" xmlns="http://www.w3.org/2000/svg" width="1440" height="740"></svg>
+<script src="desenho.js"></script><script>
+// Piscina e raias
+el('rect', { x: 10, y: 10, width: 1420, height: 700, fill: '#fff', stroke: '#111', 'stroke-width': 1.8 });
+el('rect', { x: 10, y: 10, width: 40, height: 700, fill: '#e9e2d6', stroke: '#111', 'stroke-width': 1.8 });
+const tp = texto(30, 360, 'Projeto cultural financiado por edital', { anchor: 'middle', bold: true, size: 15 }); tp.setAttribute('transform', 'rotate(-90 30 360)');
+raia(50, 10, 1380, 370, 'Produtor (Criador)');
+raia(50, 380, 1380, 160, 'Equipe');
+raia(50, 540, 1380, 170, 'SGC (automático)');
+
+evento('ini', 140, 93, 'inicio', 'Precisa de recurso');
+tarefa('buscar', 190, 60, 'Buscar edital em Editais PE');
+tarefa('salvar', 370, 60, 'Salvar edital e levar ao projeto');
+tarefa('montar', 550, 60, 'Montar equipe e tarefas');
+tarefa('pedir', 730, 60, 'Pedir documentos à equipe');
+tarefa('conferir', 910, 60, 'Conferir documentos exigidos');
+gateway('g1', 1120, 93, '');
+tarefa('orc', 1190, 60, 'Montar orçamento e ficha técnica');
+tarefa('inscr', 1190, 220, 'Inscrever no órgão e marcar Inscrito');
+gateway('g2', 1090, 253, '');
+texto(1090, 210, 'Contemplado?', { anchor: 'middle', size: 13, bold: true });
+texto(1120, 140, 'Tudo conferido?', { anchor: 'middle', size: 13, bold: true });
+tarefa('exec', 860, 220, 'Executar o projeto');
+tarefa('prest', 680, 220, 'Prestar contas');
+evento('fim', 600, 253, 'fim', 'Projeto concluído');
+evento('fimN', 1090, 335, 'fim', '');
+texto(1150, 335, 'Não contemplado', { size: 12 });
+
+tarefa('enviar', 730, 425, 'Enviar documentos pessoais');
+tarefa('quadro', 1100, 425, 'Executar tarefas e combinar no chat', 170);
+evento('timer', 140, 625, 'inicio', 'Todo dia');
+el('circle', { cx: 140, cy: 625, r: 15, fill: 'none', stroke: '#111', 'stroke-width': 1 });
+tarefa('sync', 190, 592, 'Sincronizar editais do Mapa Cultural');
+tarefa('hist', 730, 592, 'Registrar no histórico');
+tarefa('alerta', 910, 592, 'Alertar prazos e documentos a vencer');
+
+fluxo('ini', 'buscar'); fluxo('buscar', 'salvar'); fluxo('salvar', 'montar'); fluxo('montar', 'pedir');
+fluxo('pedir', 'enviar', { sai: 'b', entra: 'c' });
+fluxo('enviar', 'conferir', { sai: 'd', entra: 'b', via: [[985, 458]] });
+fluxo('conferir', 'g1');
+fluxo('g1', 'orc', { rotulo: 'Sim', posRot: [1170, 83] });
+fluxo('g1', 'pedir', { sai: 'c', entra: 'c', via: [[1120, 36], [805, 36]], rotulo: 'Não', posRot: [960, 26] });
+fluxo('orc', 'inscr', { sai: 'b', entra: 'c' });
+fluxo('inscr', 'g2', { sai: 'e', entra: 'd' });
+fluxo('g2', 'exec', { sai: 'e', entra: 'd', rotulo: 'Sim', posRot: [1040, 243] });
+fluxo('g2', 'fimN', { sai: 'b', entra: 'c', rotulo: '', });
+texto(1105, 296, 'Não', { size: 12, bold: true });
+fluxo('exec', 'prest', { sai: 'e', entra: 'd' });
+fluxo('prest', 'fim', { sai: 'e', entra: 'd' });
+fluxo('timer', 'sync');
+fluxo('sync', 'buscar', { sai: 'c', entra: 'b' });
+fluxo('enviar', 'hist', { sai: 'b', entra: 'c' });
+// associações (tracejado, sem seta cheia)
+fluxo('hist', 'alerta');
+el('line', { x1: 960, y1: 286, x2: 1150, y2: 425, stroke: '#111', 'stroke-width': 1.3, 'stroke-dasharray': '4 4' });
+</script></body></html>

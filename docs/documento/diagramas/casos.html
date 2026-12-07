@@ -1,0 +1,25 @@
+<html><body style="margin:0;background:#fff"><svg id="d" xmlns="http://www.w3.org/2000/svg" width="1700" height="1190"></svg>
+<script src="desenho.js"></script><script>
+el('rect', { x: 330, y: 20, width: 1000, height: 1060, fill: '#fbfaf7', stroke: '#111', 'stroke-width': 1.6 });
+texto(830, 46, 'SGC – Sistema de Gestão Cultural', { anchor: 'middle', bold: true, size: 18 });
+const c1 = 390, c2 = 870, W = 300, passo = 80;
+const col1 = ['Conhecer o SGC (Início e Sobre)', 'Criar conta', 'Entrar e sair', 'Ver Home e alertas', 'Criar e editar projeto', 'Manter agenda particular', 'Gerenciar tarefas no quadro', 'Buscar e salvar Editais PE', 'Consultar histórico', 'Conversar no chat do projeto', 'Conversar no chat pessoal', 'Editar conta e foto'];
+col1.forEach((t, i) => caso('a' + i, c1, 80 + i * passo, 'UC' + String(i + 1).padStart(2, '0') + ' ' + t, W));
+const col2 = ['Gerenciar equipe e papéis', 'Enviar e conferir documentos', 'Cadastrar edital e acompanhar inscrição', 'Montar orçamento', 'Gerar ficha técnica', 'Duplicar projeto'];
+col2.forEach((t, i) => caso('b' + i, c2, 300 + i * passo, 'UC' + (13 + i) + ' ' + t, W));
+caso('sync', c2, 920, 'UC19 Sincronizar editais públicos', W);
+ator('vis', 150, 100, 'Visitante');
+ator('usu', 150, 560, 'Usuário autenticado');
+ator('ges', 1490, 430, 'Criador ou Gerente');
+ator('mapa', 1490, 830, 'Mapa Cultural de PE (sistema externo)');
+ator('rel', 1490, 1000, 'Agendador do sistema');
+const esq = id => [formas[id].x, formas[id].y + formas[id].h / 2], dir = id => [formas[id].x + formas[id].w, formas[id].y + formas[id].h / 2];
+[0, 1, 2].forEach(i => ligar('vis', 'a' + i, { p1: [172, 140], p2: esq('a' + i) }));
+for (let i = 3; i < 12; i++) ligar('usu', 'a' + i, { p1: [172, 600], p2: esq('a' + i) });
+for (let i = 0; i < 6; i++) ligar('ges', 'b' + i, { p1: [1468, 470], p2: dir('b' + i) });
+ligar('mapa', 'sync', { p1: [1468, 870], p2: dir('sync') });
+ligar('rel', 'sync', { p1: [1468, 1040], p2: dir('sync') });
+// Generalização: Criador ou Gerente é um Usuário autenticado
+el('polyline', { points: '1512,470 1640,470 1640,1160 60,1160 60,600 128,600', fill: 'none', stroke: '#111', 'stroke-width': 1.4, 'marker-end': 'url(#heranca)' });
+texto(830, 1145, 'generalização: Criador ou Gerente também realiza todos os casos de uso do Usuário autenticado', { anchor: 'middle', size: 13, italic: true });
+</script></body></html>

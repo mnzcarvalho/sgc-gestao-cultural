@@ -1,0 +1,51 @@
+/* Ajustes só para a captura das telas do relatório. */
+*, *::before, *::after { animation: none !important; transition: none !important; }
+.menu { height: 900px; }
+
+/* ===== Modo wireframe (baixa fidelidade): cinza, caixas, fonte de rascunho ===== */
+html.wf {
+    --ink: #262626; --ink-2: #333; --muted: #666; --faint: #8a8a8a;
+    --ground: #fafafa; --surface: #fff; --panel: #ececec; --line: #b5b5b5; --line-strong: #7a7a7a;
+    --accent: #6e6e6e; --accent-ink: #3d3d3d; --accent-tint: #e4e4e4;
+    --night: #e6e6e6; --night-2: #d4d4d4; --night-line: #b5b5b5; --night-text: #262626; --night-muted: #555;
+    --ok: #4d4d4d; --ok-tint: #f2f2f2; --ok-line: #9a9a9a;
+    --warn: #4d4d4d; --warn-tint: #f2f2f2; --warn-line: #9a9a9a;
+    --bad: #262626; --bad-tint: #e0e0e0; --bad-line: #7a7a7a;
+    --font: "Balsamiq Sans", "Comic Sans MS", sans-serif;
+    --serif: "Balsamiq Sans", "Comic Sans MS", sans-serif;
+    --mono: "Balsamiq Sans", "Comic Sans MS", sans-serif;
+    --shadow: none; --grain: none;
+}
+html.wf body { filter: grayscale(1); }
+html.wf h1, html.wf h2, html.wf h3, html.wf .numeros .n, html.wf .progresso-numero, html.wf .ep-dia { font-weight: 700 !important; font-style: normal !important; }
+html.wf em { font-style: normal !important; }
+html.wf .menu { border-right: 2px solid #7a7a7a; }
+html.wf .botao:not(.sec):not(.perigo), html.wf button.botao:not(.sec):not(.perigo) { background: #5a5a5a; border-color: #5a5a5a; color: #fff; }
+html.wf .cartao, html.wf table.tabela, html.wf .filtros, html.wf .alertas, html.wf .tarefa, html.wf .chat,
+html.wf .progresso-faixa, html.wf .campo input, html.wf .campo select, html.wf .filtro-busca input, html.wf .chat-envio textarea {
+    border: 1.5px solid #6e6e6e !important;
+}
+html.wf .coluna { border: 1.5px dashed #8a8a8a; }
+html.wf .msg-chat.minha { background: #5a5a5a; border-color: #5a5a5a; }
+html.wf .card-imagem img { display: none; }
+html.wf .card-imagem {
+    border: 2px solid #6e6e6e;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1px), #777 calc(50% - 1px), #777 calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), #777 calc(50% - 1px), #777 calc(50% + 1px), transparent calc(50% + 1px)),
+        #f4f4f4 !important;
+}
+/* Decoração do cartaz e da abertura vira um bloco de imagem com X */
+html.wf .cartaz .sol svg { display: none; }
+html.wf .cartaz .sol, html.wf .abertura::after {
+    border-radius: 0 !important; border: 2px solid #8a8a8a; opacity: 1 !important;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1px), #999 calc(50% - 1px), #999 calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), #999 calc(50% - 1px), #999 calc(50% + 1px), transparent calc(50% + 1px)),
+        #f0f0f0 !important;
+}
+html.wf .numeros .cartao { border: 0 !important; }
+html.wf .numeros .cartao + .cartao { border-left: 1.5px solid #6e6e6e !important; }
+html.wf main h1 span { font-style: normal; }
+html.wf .menu nav a.ativo { background: #cfcfcf; }
+html.wf .entrada .cartao { border: 0 !important; }

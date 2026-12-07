@@ -1,0 +1,128 @@
+contatos	id	bigint	-	PK, NOT NULL	-
+contatos	email	character varying	160	-	-
+contatos	nome	character varying	120	NOT NULL	-
+contatos	observacao	character varying	400	-	-
+contatos	telefone	character varying	40	-	-
+contatos	dono_id	bigint	-	FK?usuarios, NOT NULL	-
+contatos	link_portfolio	character varying	300	-	-
+contatos	mini_curriculo	character varying	1000	-	-
+documentos	id	bigint	-	PK, NOT NULL	-
+documentos	content_type	character varying	100	-	-
+documentos	enviado_em	timestamp without time zone	-	NOT NULL	-
+documentos	nome_armazenado	character varying	255	UNIQUE, NOT NULL	-
+documentos	nome_original	character varying	255	NOT NULL	-
+documentos	tamanho	bigint	-	NOT NULL	-
+documentos	validade	date	-	-	-
+documentos	categoria_id	bigint	-	FK?opcoes, NOT NULL	-
+documentos	dono_id	bigint	-	FK?integrantes, NOT NULL	-
+documentos	projeto_id	bigint	-	FK?projetos, NOT NULL	-
+editais	id	bigint	-	PK, NOT NULL	-
+editais	link	character varying	500	-	-
+editais	nome	character varying	160	NOT NULL	-
+editais	orgao	character varying	160	-	-
+editais	prazo_inscricao	date	-	NOT NULL	-
+editais	projeto_id	bigint	-	FK?projetos, NOT NULL	-
+editais	proxima_data	date	-	-	-
+editais	proxima_etapa	character varying	120	-	-
+editais	status	character varying	20	-	-
+editais_publicos	id	bigint	-	PK, NOT NULL	-
+editais_publicos	abrangencia	character varying	20	-	-
+editais_publicos	areas	character varying	1000	-	-
+editais_publicos	ativo	boolean	-	NOT NULL	-
+editais_publicos	descoberto_em	timestamp without time zone	-	NOT NULL	-
+editais_publicos	descricao	character varying	10000	-	-
+editais_publicos	fluxo_continuo	boolean	-	NOT NULL	-
+editais_publicos	fonte	character varying	40	UNIQUE, NOT NULL	-
+editais_publicos	id_externo	character varying	40	UNIQUE, NOT NULL	-
+editais_publicos	inscricoes_ate	timestamp without time zone	-	-	-
+editais_publicos	inscricoes_desde	timestamp without time zone	-	-	-
+editais_publicos	link	character varying	500	-	-
+editais_publicos	mecanismo	character varying	20	-	-
+editais_publicos	municipio	character varying	120	-	-
+editais_publicos	orgao	character varying	255	-	-
+editais_publicos	proponentes	character varying	255	-	-
+editais_publicos	tipo	character varying	60	-	-
+editais_publicos	titulo	character varying	400	NOT NULL	-
+editais_publicos	vagas	integer	-	-	-
+editais_publicos	valor	numeric	14,2	-	-
+editais_publicos	visto_em	timestamp without time zone	-	NOT NULL	-
+editais_salvos	id	bigint	-	PK, NOT NULL	-
+editais_salvos	salvo_em	timestamp without time zone	-	NOT NULL	-
+editais_salvos	edital_id	bigint	-	UNIQUE, FK?editais_publicos, NOT NULL	-
+editais_salvos	usuario_id	bigint	-	UNIQUE, FK?usuarios, NOT NULL	-
+edital_documentos_exigidos	edital_id	bigint	-	PK, FK?editais, NOT NULL	-
+edital_documentos_exigidos	documento	character varying	160	NOT NULL	-
+edital_documentos_exigidos	posicao	integer	-	PK, NOT NULL	-
+eventos	id	bigint	-	PK, NOT NULL	-
+eventos	descricao	character varying	400	NOT NULL	-
+eventos	quando	timestamp without time zone	-	NOT NULL	-
+eventos	visibilidade	character varying	20	NOT NULL	-
+eventos	autor_id	bigint	-	FK?usuarios, NOT NULL	-
+eventos	projeto_id	bigint	-	FK?projetos, NOT NULL	-
+integrante_funcoes	integrante_id	bigint	-	PK, FK?integrantes, NOT NULL	-
+integrante_funcoes	opcao_id	bigint	-	PK, FK?opcoes, NOT NULL	-
+integrantes	id	bigint	-	PK, NOT NULL	-
+integrantes	contato_id	bigint	-	FK?contatos	-
+integrantes	projeto_id	bigint	-	FK?projetos, NOT NULL	-
+integrantes	usuario_id	bigint	-	FK?usuarios	-
+integrantes	posicao	integer	-	-	-
+itens_orcamento	id	bigint	-	PK, NOT NULL	-
+itens_orcamento	descricao	character varying	160	NOT NULL	-
+itens_orcamento	etapa	character varying	20	NOT NULL	-
+itens_orcamento	justificativa	character varying	500	-	-
+itens_orcamento	posicao	integer	-	NOT NULL	-
+itens_orcamento	quantidade	numeric	12,2	NOT NULL	-
+itens_orcamento	referencia_preco	character varying	160	-	-
+itens_orcamento	unidade	character varying	30	NOT NULL	-
+itens_orcamento	valor_unitario	numeric	14,2	NOT NULL	-
+itens_orcamento	projeto_id	bigint	-	FK?projetos, NOT NULL	-
+leituras_chat	id	bigint	-	PK, NOT NULL	-
+leituras_chat	parceiro_id	bigint	-	UNIQUE	-
+leituras_chat	projeto_id	bigint	-	UNIQUE	-
+leituras_chat	ultima_lida	bigint	-	NOT NULL	-
+leituras_chat	usuario_id	bigint	-	UNIQUE, NOT NULL	-
+mensagens	id	bigint	-	PK, NOT NULL	-
+mensagens	quando	timestamp without time zone	-	NOT NULL	-
+mensagens	texto	character varying	2000	NOT NULL	-
+mensagens	destinatario_id	bigint	-	FK?usuarios	-
+mensagens	projeto_id	bigint	-	FK?projetos	-
+mensagens	remetente_id	bigint	-	FK?usuarios, NOT NULL	-
+opcoes	id	bigint	-	PK, NOT NULL	-
+opcoes	nome	character varying	80	NOT NULL	-
+opcoes	tipo	character varying	20	NOT NULL	-
+opcoes	dono_id	bigint	-	FK?usuarios	-
+participacoes	id	bigint	-	PK, NOT NULL	-
+participacoes	papel	character varying	255	UNIQUE, NOT NULL	-
+participacoes	projeto_id	bigint	-	UNIQUE, FK?projetos, NOT NULL	-
+participacoes	usuario_id	bigint	-	UNIQUE, FK?usuarios, NOT NULL	-
+projetos	id	bigint	-	PK, NOT NULL	-
+projetos	descricao	character varying	2000	-	-
+projetos	nome	character varying	120	NOT NULL	-
+projetos	prazo_final	date	-	-	-
+projetos	limite_orcamento	numeric	14,2	-	-
+sincronizacoes_editais	id	bigint	-	PK, NOT NULL	-
+sincronizacoes_editais	fonte	character varying	40	NOT NULL	-
+sincronizacoes_editais	mensagem	character varying	500	-	-
+sincronizacoes_editais	nome_fonte	character varying	120	NOT NULL	-
+sincronizacoes_editais	novos	integer	-	NOT NULL	-
+sincronizacoes_editais	quando	timestamp without time zone	-	NOT NULL	-
+sincronizacoes_editais	recebidos	integer	-	NOT NULL	-
+sincronizacoes_editais	sucesso	boolean	-	NOT NULL	-
+tarefas	id	bigint	-	PK, NOT NULL	-
+tarefas	concluida_em	timestamp without time zone	-	-	-
+tarefas	criada_em	timestamp without time zone	-	NOT NULL	-
+tarefas	descricao	character varying	1000	-	-
+tarefas	posicao	integer	-	NOT NULL	-
+tarefas	prazo	date	-	-	-
+tarefas	status	character varying	20	NOT NULL	-
+tarefas	titulo	character varying	160	NOT NULL	-
+tarefas	autor_id	bigint	-	FK?usuarios, NOT NULL	-
+tarefas	projeto_id	bigint	-	FK?projetos, NOT NULL	-
+tarefas	responsavel_id	bigint	-	FK?integrantes	-
+usuarios	id	bigint	-	PK, NOT NULL	-
+usuarios	email	character varying	160	UNIQUE, NOT NULL	-
+usuarios	nome	character varying	120	NOT NULL	-
+usuarios	senha_hash	character varying	100	NOT NULL	-
+usuarios	link_portfolio	character varying	300	-	-
+usuarios	mini_curriculo	character varying	1000	-	-
+usuarios	foto	character varying	60	-	-

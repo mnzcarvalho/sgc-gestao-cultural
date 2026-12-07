@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGC</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Geist:wght@400..600&family=Geist+Mono:wght@400;500&family=Balsamiq+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="../../../../sgc/src/main/resources/static/css/sgc.css">
+<link rel="stylesheet" href="comum.css">
+<script src="comum.js"></script>
+</head>
+<body>
+<div class="app" data-ativo="editais-pe" data-titulo="Editais de Pernambuco"><div class="principal">
+<main>
+    <div class="barra">
+        <div><h1>Editais de <span>Pernambuco</span></h1>
+            <p class="subtitulo">Oportunidades publicadas no Mapa Cultural de PE e nos mapas municipais, atualizadas sozinhas.
+                Última atualização em <span class="data">06/12 07:00</span>.</p></div>
+        <form><button class="botao sec" type="button">Atualizar agora</button></form>
+    </div>
+    <nav class="abas">
+        <a href="#" class="ativa"><span>Inscrições abertas</span><b>37</b></a><a href="#"><span>Encerram em até 7 dias</span><b>6</b></a>
+        <a href="#"><span>Abrem em breve</span><b>4</b></a><a href="#"><span>Fluxo contínuo</span><b>9</b></a>
+        <a href="#"><span>Encerrados (últimos 60 dias)</span><b>112</b></a><a href="#"><span>Todas</span><b>168</b></a>
+    </nav>
+    <form class="filtros">
+        <div class="filtro-busca"><input type="search" placeholder="Buscar por nome, órgão, cidade ou palavra (ex.: audiovisual, PNAB)"></div>
+        <div class="filtro-grade">
+            <div class="campo"><label>Área</label><select><option>Todas</option></select></div><div class="campo"><label>Mecanismo</label><select><option>PNAB (12)</option></select></div><div class="campo"><label>Abrangência</label><select><option>Todas</option></select></div><div class="campo"><label>Município</label><select><option>Todos</option></select></div><div class="campo"><label>Quem pode</label><select><option>Qualquer</option></select></div><div class="campo"><label>Valor total</label><select><option>Qualquer</option></select></div><div class="campo"><label>Ordenar</label><select><option>Prazo</option></select></div>
+        </div>
+        <div class="filtro-rodape">
+            <label class="marcar"><input type="checkbox"><span>Só os que salvei</span></label>
+            <div class="acoes"><a class="botao sec pequeno" href="#">Limpar filtros</a><button class="botao pequeno" type="button">Filtrar</button></div>
+        </div>
+    </form>
+    <p class="contagem-resultado"><b>37</b> <span>editais encontrados</span></p>
+    <ol class="lista-editais">
+<li class="ep"><div class="ep-data urgente"><span class="ep-dia">09</span><span class="ep-mes">dez 26</span></div>
+<div class="ep-corpo"><h3><a href="#">Edital Funcultura Música 2026</a></h3><p class="ep-orgao">Fundarpe / Secult-PE · Recife</p><div class="ep-selos"><span class="selo aviso">Encerra em breve</span><span class="selo">PNAB</span><span class="selo leve">Música</span><span class="selo leve">Circulação</span></div></div>
+<div class="ep-lado"><span class="ep-valor">R$ 50.000</span><span class="ep-falta">Faltam 3 dias</span><form class="form-estrela"><button type="button" class="estrela salvo"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button></form></div></li>
+<li class="ep"><div class="ep-data "><span class="ep-dia">15</span><span class="ep-mes">dez 26</span></div>
+<div class="ep-corpo"><h3><a href="#">Prêmio Coco de Roda e Ciranda: Mestres e Mestras</a></h3><p class="ep-orgao">Secretaria de Cultura do Recife · Recife</p><div class="ep-selos"><span class="selo ok">Inscrições abertas</span><span class="selo novo">Novo</span><span class="selo">Lei Paulo Gustavo</span><span class="selo leve">Patrimônio imaterial</span></div></div>
+<div class="ep-lado"><span class="ep-valor">R$ 20.000</span><span class="ep-falta">Faltam 9 dias</span><form class="form-estrela"><button type="button" class="estrela "><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button></form></div></li>
+<li class="ep"><div class="ep-data "><span class="ep-dia">20</span><span class="ep-mes">dez 26</span></div>
+<div class="ep-corpo"><h3><a href="#">Edital de Circulação Cultural Paulista 2026</a></h3><p class="ep-orgao">Prefeitura do Paulista · Paulista</p><div class="ep-selos"><span class="selo ok">Inscrições abertas</span><span class="selo">PNAB</span><span class="selo leve">Teatro</span><span class="selo leve">Dança</span></div></div>
+<div class="ep-lado"><span class="ep-valor">R$ 15.000</span><span class="ep-falta">Faltam 14 dias</span><form class="form-estrela"><button type="button" class="estrela "><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button></form></div></li>
+    </ol>
+</main>
+</div></div>
+</body>
+</html>

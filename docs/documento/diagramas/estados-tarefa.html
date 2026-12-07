@@ -1,0 +1,18 @@
+<html><body style="margin:0;background:#fff"><svg id="d" xmlns="http://www.w3.org/2000/svg" width="1400" height="500"></svg>
+<script src="desenho.js"></script><script>
+const est = (id, x, y, t) => tarefa(id, x, y, t, 200, 76);
+el('circle', { cx: 60, cy: 258, r: 16, fill: '#111' }); formas.ini = { x: 44, y: 242, w: 32, h: 32 };
+est('a', 170, 220, 'A fazer'); est('f', 580, 220, 'Fazendo'); est('d', 990, 220, 'Feito');
+el('circle', { cx: 1330, cy: 258, r: 18, fill: '#fff', stroke: '#111', 'stroke-width': 2 }); el('circle', { cx: 1330, cy: 258, r: 10, fill: '#111' });
+fluxo('ini', 'a', { rotulo: 'Criar', posRot: [123, 236] });
+fluxo('a', 'f', { rotulo: 'Arrastar para Fazendo', posRot: [475, 246] });
+fluxo('f', 'd', { rotulo: 'Arrastar para Feito', posRot: [885, 236] });
+texto(885, 278, '(grava a data de conclusão)', { anchor: 'middle', size: 12 });
+const linha = (pts, seta = true, tr = false) => el('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: '#111', 'stroke-width': 1.5, 'stroke-dasharray': tr ? '6 5' : '', 'marker-end': seta ? 'url(#setaCheia)' : '' });
+linha([[640, 220], [640, 160], [270, 160], [270, 220]]); texto(455, 148, 'Voltar', { anchor: 'middle', size: 12, bold: true });
+linha([[1050, 220], [1050, 160], [720, 160], [720, 220]]); texto(885, 148, 'Reabrir (apaga a data de conclusão)', { anchor: 'middle', size: 12, bold: true });
+linha([[230, 296], [230, 370], [1040, 370], [1040, 296]]); texto(635, 358, 'Arrastar direto para Feito', { anchor: 'middle', size: 12, bold: true });
+linha([[1130, 296], [1130, 430], [330, 430], [330, 296]]); texto(730, 418, 'Voltar para A fazer', { anchor: 'middle', size: 12, bold: true });
+linha([[210, 220], [210, 80]], false); linha([[760, 220], [760, 80]], false); linha([[1150, 220], [1150, 80]], false);
+linha([[210, 80], [1330, 80], [1330, 240]]); texto(770, 66, 'Excluir (de qualquer coluna)', { anchor: 'middle', size: 12, bold: true });
+</script></body></html>

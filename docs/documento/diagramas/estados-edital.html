@@ -1,0 +1,27 @@
+<html><body style="margin:0;background:#fff"><svg id="d" xmlns="http://www.w3.org/2000/svg" width="1720" height="640"></svg>
+<script src="desenho.js"></script><script>
+const est = (id, x, y, t) => tarefa(id, x, y, t, 170, 66);
+const linha = (pts) => el('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: '#111', 'stroke-width': 1.5, 'marker-end': 'url(#setaCheia)' });
+const rot = (x, y, t) => texto(x, y, t, { anchor: 'middle', size: 12, bold: true });
+el('circle', { cx: 40, cy: 233, r: 14, fill: '#111' });
+est('int', 110, 200, 'Interesse'); est('prep', 330, 200, 'Preparando inscrição'); est('ins', 550, 200, 'Inscrito');
+est('sup', 770, 50, 'Suplente'); est('rec', 770, 360, 'Em recurso');
+est('cont', 990, 200, 'Contemplado'); est('nao', 990, 500, 'Não contemplado');
+est('exec', 1210, 200, 'Em execução'); est('prest', 1430, 200, 'Prestação de contas'); est('conc', 1430, 360, 'Concluído');
+el('circle', { cx: 1680, cy: 533, r: 18, fill: '#fff', stroke: '#111', 'stroke-width': 2 }); el('circle', { cx: 1680, cy: 533, r: 10, fill: '#111' });
+linha([[54, 233], [110, 233]]); rot(80, 180, 'Cadastrar'); rot(80, 196, 'edital');
+linha([[280, 233], [330, 233]]); rot(305, 180, 'Começar');
+linha([[500, 233], [550, 233]]); rot(525, 180, 'Enviar');
+linha([[720, 233], [990, 233]]); rot(855, 221, 'Resultado positivo');
+linha([[635, 200], [635, 83], [770, 83]]); rot(700, 71, 'Fica na suplência');
+linha([[940, 83], [1075, 83], [1075, 200]]); rot(1010, 71, 'Convocado');
+linha([[635, 266], [635, 393], [770, 393]]); rot(700, 381, 'Recorre');
+linha([[940, 393], [1040, 393], [1040, 266]]); rot(1110, 330, 'Recurso aceito');
+linha([[855, 426], [855, 533], [990, 533]]); rot(920, 521, 'Recurso negado');
+linha([[590, 266], [590, 600], [1075, 600], [1075, 566]]); rot(830, 588, 'Resultado negativo');
+linha([[1160, 233], [1210, 233]]); rot(1185, 180, 'Recebe');
+linha([[1380, 233], [1430, 233]]); rot(1405, 180, 'Executa');
+linha([[1515, 266], [1515, 360]]); rot(1580, 313, 'Contas aprovadas');
+linha([[1600, 393], [1680, 393], [1680, 515]]);
+linha([[1160, 533], [1662, 533]]);
+</script></body></html>
