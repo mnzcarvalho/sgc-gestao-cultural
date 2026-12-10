@@ -7,6 +7,11 @@ sgc/contas-de-teste-desenvolvimento.md
 .env
 .claude/
 pr.txt
+
+# Arquivos de apoio do assistente de IA e rascunhos antigos (ficam so no computador)
+/PRIMEIRO-CONTEXO.md
+/skills-lock.json
+/DDE_SGC_v1.md
 .agents/
 .claude/skills/
 .claude/worktrees/
