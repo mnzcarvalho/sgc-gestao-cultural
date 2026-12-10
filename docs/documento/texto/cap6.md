@@ -127,7 +127,7 @@ Ao abrir o edital, você vê a linha do tempo das etapas e a conferência dos do
 2. Se quiser, escreva o **próximo marco** (2), como “Resultado preliminar”.
 3. Informe a **data** desse marco (3) e clique em **Salvar**. O marco aparece nos alertas da Home.
 
-Na parte **Documentos exigidos**, o sistema mostra, para cada item do edital, se ele foi Enviado, está Vencido ou Faltando.
+Na parte **Documentos exigidos**, o sistema mostra, para cada item do edital, se ele foi Enviado, se Vence antes do prazo (o documento existe, mas vence antes do fim das inscrições) ou se está Faltando.
 
 !figura manual/m12-edital.png | Acompanhamento do edital e conferência de documentos | 15
 

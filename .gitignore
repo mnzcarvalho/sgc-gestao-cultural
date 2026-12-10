@@ -2,6 +2,11 @@
 *.log
 sgc/uploads/
 sgc/contas-de-teste-desenvolvimento.md
+
+# Senhas e configuracoes locais (nunca publicar)
+.env
+.claude/
+pr.txt
 .agents/
 .claude/skills/
 .claude/worktrees/

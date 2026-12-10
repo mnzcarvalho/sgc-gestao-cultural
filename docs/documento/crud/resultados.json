@@ -1,0 +1,705 @@
+{
+  "executadoEm": "2026-12-10T19:45:31.441Z",
+  "usuario": "teste1@sgc.com",
+  "projeto": "15",
+  "resultados": [
+    {
+      "id": "CT-01",
+      "modulo": "Projetos",
+      "operacao": "Create",
+      "cenario": "Cadastrar o projeto \"Projeto Teste CRUD\" com descrição e prazo final 30/06/2027.",
+      "esperado": "O sistema abre a página do projeto recém-criado; o banco passa a ter uma linha em projetos e a participação do usuário como CRIADOR.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-01-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-01-banco.png",
+        "consulta": "SELECT p.id, p.nome, p.prazo_final, pa.papel FROM projetos p JOIN participacoes pa ON pa.projeto_id = p.id WHERE p.id = 15;",
+        "saida": " id |        nome        | prazo_final |  papel  \r\n----+--------------------+-------------+---------\r\n 15 | Projeto Teste CRUD | 2027-06-30  | CRIADOR\r\n(1 row)"
+      },
+      "obtido": "Página do projeto aberta (HTTP 200). Banco: projeto id 15 gravado com o papel CRIADOR para o usuário.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-02",
+      "modulo": "Projetos",
+      "operacao": "Read",
+      "cenario": "Consultar a lista \"Projetos\" e localizar o projeto cadastrado.",
+      "esperado": "O projeto aparece na lista com os mesmos dados gravados no banco.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-02-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-02-banco.png",
+        "consulta": "SELECT id, nome, descricao, prazo_final FROM projetos WHERE id = 15;",
+        "saida": " id |        nome        |                   descricao                    | prazo_final \r\n----+--------------------+------------------------------------------------+-------------\r\n 15 | Projeto Teste CRUD | Projeto criado pelo roteiro de testes de CRUD. | 2027-06-30\r\n(1 row)"
+      },
+      "obtido": "O projeto aparece na lista; a consulta no banco retorna a mesma linha.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-03",
+      "modulo": "Projetos",
+      "operacao": "Update",
+      "cenario": "Editar o projeto: nome para \"Projeto Teste CRUD (editado)\" e prazo final para 31/07/2027.",
+      "esperado": "O sistema volta à página do projeto com o nome novo; no banco, nome e prazo_final ficam atualizados na mesma linha (mesmo id).",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-03-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-03-banco.png",
+        "consulta": "SELECT id, nome, prazo_final FROM projetos WHERE id = 15;",
+        "saida": " id |             nome             | prazo_final \r\n----+------------------------------+-------------\r\n 15 | Projeto Teste CRUD (editado) | 2027-07-31\r\n(1 row)"
+      },
+      "obtido": "Nome e prazo alterados na tela e na mesma linha do banco.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-04",
+      "modulo": "Projetos",
+      "operacao": "Validação",
+      "cenario": "Tentar cadastrar um projeto com o nome em branco.",
+      "esperado": "O sistema recusa e mostra \"Informe o nome do projeto.\"; nenhuma linha nova é gravada.",
+      "mensagem": "Informe o nome do projeto.",
+      "status_http": 200,
+      "tela": "evidencias/CT-04-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-04-banco.png",
+        "consulta": "SELECT count(*) AS total_projetos, 14 AS total_antes_do_teste FROM projetos;",
+        "saida": " total_projetos | total_antes_do_teste \r\n----------------+----------------------\r\n             14 |                   14\r\n(1 row)"
+      },
+      "obtido": "Mensagem exibida: \"Informe o nome do projeto.\". Total de projetos no banco inalterado (14).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-05",
+      "modulo": "Projetos",
+      "operacao": "Registro inexistente",
+      "cenario": "Abrir o endereço de um projeto que não existe (/projetos/999999).",
+      "esperado": "O sistema responde 404 com a página \"Não encontramos isso\", sem erro técnico.",
+      "mensagem": "Não encontramos isso",
+      "status_http": 404,
+      "tela": "evidencias/CT-05-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-05-banco.png",
+        "consulta": "SELECT count(*) FROM projetos WHERE id = 999999;",
+        "saida": " count \r\n-------\r\n     0\r\n(1 row)"
+      },
+      "obtido": "HTTP 404, página \"Não encontramos isso\". O banco confirma que o id não existe (count = 0).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-06",
+      "modulo": "Tarefas",
+      "operacao": "Create",
+      "cenario": "No quadro do projeto, criar a tarefa \"Tarefa Teste CRUD\" com prazo 15/01/2027 na coluna \"A fazer\".",
+      "esperado": "Mensagem \"Tarefa criada.\" e o cartão na coluna \"A fazer\"; linha nova em tarefas com status A_FAZER ligada ao projeto.",
+      "mensagem": "Tarefa criada.",
+      "status_http": 200,
+      "tela": "evidencias/CT-06-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-06-banco.png",
+        "consulta": "SELECT id, titulo, status, prazo, projeto_id, autor_id FROM tarefas WHERE id = 62;",
+        "saida": " id |      titulo       | status  |   prazo    | projeto_id | autor_id \r\n----+-------------------+---------+------------+------------+----------\r\n 62 | Tarefa Teste CRUD | A_FAZER | 2027-01-15 |         15 |        5\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Tarefa criada.\". Banco: tarefa id 62 com status A_FAZER no projeto 15.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-07",
+      "modulo": "Tarefas",
+      "operacao": "Read",
+      "cenario": "Abrir o quadro de tarefas do projeto e localizar a tarefa.",
+      "esperado": "O cartão aparece na coluna correspondente ao status gravado no banco.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-07-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-07-banco.png",
+        "consulta": "SELECT id, titulo, descricao, status, prazo FROM tarefas WHERE projeto_id = 15;",
+        "saida": " id |      titulo       | descricao | status  |   prazo    \r\n----+-------------------+-----------+---------+------------\r\n 62 | Tarefa Teste CRUD |           | A_FAZER | 2027-01-15\r\n(1 row)"
+      },
+      "obtido": "O cartão aparece na coluna \"A fazer\", igual ao status A_FAZER do banco.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-08",
+      "modulo": "Tarefas",
+      "operacao": "Update",
+      "cenario": "Editar a tarefa: título para \"Tarefa Teste CRUD (editada)\" e status para \"Fazendo\".",
+      "esperado": "Mensagem \"Tarefa atualizada.\"; a mesma linha passa a ter o título novo e status FAZENDO.",
+      "mensagem": "Tarefa atualizada.",
+      "status_http": 200,
+      "tela": "evidencias/CT-08-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-08-banco.png",
+        "consulta": "SELECT id, titulo, status FROM tarefas WHERE id = 62;",
+        "saida": " id |           titulo            | status  \r\n----+-----------------------------+---------\r\n 62 | Tarefa Teste CRUD (editada) | FAZENDO\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Tarefa atualizada.\". Banco: mesmo id 62 com o título novo e status FAZENDO.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-09",
+      "modulo": "Tarefas",
+      "operacao": "Validação",
+      "cenario": "Tentar criar uma tarefa com o título em branco.",
+      "esperado": "O sistema recusa com \"Escreva o título da tarefa.\"; nenhuma tarefa nova no banco.",
+      "mensagem": "Escreva o título da tarefa.",
+      "status_http": 200,
+      "tela": "evidencias/CT-09-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-09-banco.png",
+        "consulta": "SELECT count(*) AS tarefas_do_projeto, 1 AS antes_do_teste FROM tarefas WHERE projeto_id = 15;",
+        "saida": " tarefas_do_projeto | antes_do_teste \r\n--------------------+----------------\r\n                  1 |              1\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Escreva o título da tarefa.\". Quantidade de tarefas inalterada (1).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-10",
+      "modulo": "Tarefas",
+      "operacao": "Delete",
+      "cenario": "Excluir a tarefa pela tela de edição.",
+      "esperado": "Mensagem \"Tarefa excluída.\"; a linha é removida da tabela tarefas (exclusão física).",
+      "mensagem": "Tarefa excluída.",
+      "status_http": 200,
+      "tela": "evidencias/CT-10-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-10-banco.png",
+        "consulta": "SELECT count(*) AS encontradas FROM tarefas WHERE id = 62;",
+        "saida": " encontradas \r\n-------------\r\n           0\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Tarefa excluída.\". O banco não tem mais a tarefa id 62 (count = 0).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-11",
+      "modulo": "Tarefas",
+      "operacao": "Registro inexistente",
+      "cenario": "Abrir a edição de uma tarefa que não existe (/tarefas/999999/editar) — também o id recém-excluído.",
+      "esperado": "Resposta 404 \"Não encontramos isso\".",
+      "passos": "id excluído 62: HTTP 404",
+      "mensagem": "Não encontramos isso",
+      "status_http": 404,
+      "tela": "evidencias/CT-11-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-11-banco.png",
+        "consulta": "SELECT count(*) FROM tarefas WHERE id IN (62, 999999);",
+        "saida": " count \r\n-------\r\n     0\r\n(1 row)"
+      },
+      "obtido": "HTTP 404 \"Não encontramos isso\" para o id 999999; id excluído 62: HTTP 404 também.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-12",
+      "modulo": "Contatos",
+      "operacao": "Create",
+      "cenario": "Cadastrar na agenda a pessoa \"Contato Teste CRUD\", com e-mail e telefone.",
+      "esperado": "O contato aparece na página Pessoas; linha nova em contatos com o usuário logado como dono.",
+      "mensagem": "Pessoa adicionada à sua agenda.",
+      "status_http": 200,
+      "tela": "evidencias/CT-12-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-12-banco.png",
+        "consulta": "SELECT id, nome, email, telefone, dono_id FROM contatos WHERE id = 18;",
+        "saida": " id |        nome        |          email           |    telefone     | dono_id \r\n----+--------------------+--------------------------+-----------------+---------\r\n 18 | Contato Teste CRUD | contato.crud@exemplo.com | (81) 99999-0000 |       5\r\n(1 row)"
+      },
+      "obtido": "Contato listado em Pessoas. Banco: id 18, dono_id 5 (usuário logado).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-13",
+      "modulo": "Contatos",
+      "operacao": "Read",
+      "cenario": "Abrir a ficha do contato para consulta.",
+      "esperado": "A ficha mostra os mesmos dados gravados no banco.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-13-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-13-banco.png",
+        "consulta": "SELECT id, nome, email, telefone, observacao FROM contatos WHERE id = 18;",
+        "saida": " id |        nome        |          email           |    telefone     |           observacao           \r\n----+--------------------+--------------------------+-----------------+--------------------------------\r\n 18 | Contato Teste CRUD | contato.crud@exemplo.com | (81) 99999-0000 | Criado pelo roteiro de testes.\r\n(1 row)"
+      },
+      "obtido": "A ficha exibe nome, e-mail e telefone iguais aos do banco.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-14",
+      "modulo": "Contatos",
+      "operacao": "Update",
+      "cenario": "Alterar o telefone para (81) 98888-1111 e o nome para \"Contato Teste CRUD (editado)\".",
+      "esperado": "O sistema salva e volta para Pessoas; a mesma linha fica com nome e telefone novos.",
+      "mensagem": "Dados atualizados.",
+      "status_http": 200,
+      "tela": "evidencias/CT-14-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-14-banco.png",
+        "consulta": "SELECT id, nome, telefone FROM contatos WHERE id = 18;",
+        "saida": " id |             nome             |    telefone     \r\n----+------------------------------+-----------------\r\n 18 | Contato Teste CRUD (editado) | (81) 98888-1111\r\n(1 row)"
+      },
+      "obtido": "Banco: id 18 com nome e telefone atualizados. Mensagem \"Dados atualizados.\".",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-15",
+      "modulo": "Contatos",
+      "operacao": "Validação",
+      "cenario": "Tentar cadastrar um contato com e-mail inválido (\"email-invalido\") e nome em branco.",
+      "esperado": "O formulário volta com \"Informe o nome da pessoa.\" e \"E-mail inválido.\"; nada é gravado.",
+      "mensagem": "Informe o nome da pessoa. | E-mail inválido.",
+      "status_http": 200,
+      "tela": "evidencias/CT-15-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-15-banco.png",
+        "consulta": "SELECT count(*) AS contatos_do_usuario, 4 AS antes_do_teste FROM contatos WHERE dono_id = 5;",
+        "saida": " contatos_do_usuario | antes_do_teste \r\n---------------------+----------------\r\n                   4 |              4\r\n(1 row)"
+      },
+      "obtido": "Mensagens \"Informe o nome da pessoa. | E-mail inválido.\". Quantidade de contatos inalterada (4).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-16",
+      "modulo": "Contatos",
+      "operacao": "Delete",
+      "cenario": "Excluir o contato pela página Pessoas.",
+      "esperado": "O contato some da lista; a linha é removida de contatos (exclusão física).",
+      "mensagem": "Pessoa apagada da agenda.",
+      "status_http": 200,
+      "tela": "evidencias/CT-16-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-16-banco.png",
+        "consulta": "SELECT count(*) AS encontrados FROM contatos WHERE id = 18;",
+        "saida": " encontrados \r\n-------------\r\n           0\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Pessoa apagada da agenda.\". O contato id 18 não existe mais no banco (count = 0).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-17",
+      "modulo": "Contatos",
+      "operacao": "Registro inexistente",
+      "cenario": "Abrir a ficha de um contato que não existe (/contatos/999999/editar).",
+      "esperado": "Resposta 404 \"Não encontramos isso\".",
+      "mensagem": "Não encontramos isso",
+      "status_http": 404,
+      "tela": "evidencias/CT-17-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-17-banco.png",
+        "consulta": "SELECT count(*) FROM contatos WHERE id = 999999;",
+        "saida": " count \r\n-------\r\n     0\r\n(1 row)"
+      },
+      "obtido": "HTTP 404, página \"Não encontramos isso\".",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-18",
+      "modulo": "Editais",
+      "operacao": "Create",
+      "cenario": "Cadastrar no projeto o edital \"Edital Teste CRUD\", órgão Secult-PE, prazo 20/03/2027 e dois documentos exigidos.",
+      "esperado": "O sistema abre a página do edital; linha nova em editais e os documentos em edital_documentos_exigidos.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-18-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-18-banco.png",
+        "consulta": "SELECT e.id, e.nome, e.orgao, e.prazo_inscricao, (SELECT count(*) FROM edital_documentos_exigidos d WHERE d.edital_id = e.id) AS docs_exigidos FROM editais e WHERE e.id = 14;",
+        "saida": " id |       nome        |   orgao   | prazo_inscricao | docs_exigidos \r\n----+-------------------+-----------+-----------------+---------------\r\n 14 | Edital Teste CRUD | Secult-PE | 2027-03-20      |             2\r\n(1 row)"
+      },
+      "obtido": "Página do edital aberta. Banco: edital id 14 com os dados e os documentos exigidos.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-19",
+      "modulo": "Editais",
+      "operacao": "Read",
+      "cenario": "Consultar a lista de editais do projeto.",
+      "esperado": "O edital aparece na lista com o prazo gravado.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-19-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-19-banco.png",
+        "consulta": "SELECT id, nome, prazo_inscricao, status FROM editais WHERE projeto_id = 15;",
+        "saida": " id |       nome        | prazo_inscricao |  status   \r\n----+-------------------+-----------------+-----------\r\n 14 | Edital Teste CRUD | 2027-03-20      | INTERESSE\r\n(1 row)"
+      },
+      "obtido": "O edital aparece na lista do projeto; o banco retorna a mesma linha.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-20",
+      "modulo": "Editais",
+      "operacao": "Update",
+      "cenario": "Editar o edital: prazo para 10/04/2027 e órgão para \"Fundarpe\".",
+      "esperado": "O sistema salva e volta ao edital; a mesma linha passa a ter órgão e prazo novos.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-20-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-20-banco.png",
+        "consulta": "SELECT id, nome, orgao, prazo_inscricao FROM editais WHERE id = 14;",
+        "saida": " id |       nome        |  orgao   | prazo_inscricao \r\n----+-------------------+----------+-----------------\r\n 14 | Edital Teste CRUD | Fundarpe | 2027-04-10\r\n(1 row)"
+      },
+      "obtido": "Banco: edital id 14 com órgão Fundarpe e prazo 2027-04-10.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-21",
+      "modulo": "Editais",
+      "operacao": "Validação",
+      "cenario": "Tentar cadastrar um edital sem prazo de inscrição e com link sem http:// (\"site-sem-protocolo\").",
+      "esperado": "O formulário volta com \"Informe o prazo de inscrição.\" e \"O link precisa começar com http:// ou https://\"; nada é gravado.",
+      "mensagem": "Informe o prazo de inscrição. | O link precisa começar com http:// ou https://",
+      "status_http": 200,
+      "tela": "evidencias/CT-21-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-21-banco.png",
+        "consulta": "SELECT count(*) AS editais_do_projeto, 1 AS antes_do_teste FROM editais WHERE projeto_id = 15;",
+        "saida": " editais_do_projeto | antes_do_teste \r\n--------------------+----------------\r\n                  1 |              1\r\n(1 row)"
+      },
+      "obtido": "Mensagens \"Informe o prazo de inscrição. | O link precisa começar com http:// ou https://\". Quantidade de editais inalterada (1).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-22",
+      "modulo": "Editais",
+      "operacao": "Delete",
+      "cenario": "Excluir o edital pela página do edital.",
+      "esperado": "O edital some da lista; as linhas de editais e dos documentos exigidos são removidas.",
+      "mensagem": "Edital excluído.",
+      "status_http": 200,
+      "tela": "evidencias/CT-22-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-22-banco.png",
+        "consulta": "SELECT (SELECT count(*) FROM editais WHERE id = 14) AS edital, (SELECT count(*) FROM edital_documentos_exigidos WHERE edital_id = 14) AS docs_exigidos;",
+        "saida": " edital | docs_exigidos \r\n--------+---------------\r\n      0 |             0\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Edital excluído.\". Edital id 14 e seus documentos exigidos removidos (0 e 0).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-23",
+      "modulo": "Editais",
+      "operacao": "Registro inexistente",
+      "cenario": "Abrir um edital que não existe (/editais/999999).",
+      "esperado": "Resposta 404 \"Não encontramos isso\".",
+      "mensagem": "Não encontramos isso",
+      "status_http": 404,
+      "tela": "evidencias/CT-23-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-23-banco.png",
+        "consulta": "SELECT count(*) FROM editais WHERE id = 999999;",
+        "saida": " count \r\n-------\r\n     0\r\n(1 row)"
+      },
+      "obtido": "HTTP 404, página \"Não encontramos isso\".",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-24",
+      "modulo": "Orçamento",
+      "operacao": "Create",
+      "cenario": "Adicionar ao orçamento o item \"Cachê de músico (teste CRUD)\", etapa Produção, 4 cachês de R$ 500,00.",
+      "esperado": "O item aparece na planilha com total R$ 2.000,00; linha nova em itens_orcamento.",
+      "mensagem": "Item incluído no orçamento.",
+      "status_http": 200,
+      "tela": "evidencias/CT-24-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-24-banco.png",
+        "consulta": "SELECT id, etapa, descricao, quantidade, valor_unitario, quantidade * valor_unitario AS total FROM itens_orcamento WHERE id = 45;",
+        "saida": " id |  etapa   |          descricao           | quantidade | valor_unitario |   total   \r\n----+----------+------------------------------+------------+----------------+-----------\r\n 45 | PRODUCAO | Cachê de músico (teste CRUD) |       4.00 |         500.00 | 2000.0000\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Item incluído no orçamento.\". Banco: item id 45, 4 × 500,00 = 2000,00.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-25",
+      "modulo": "Orçamento",
+      "operacao": "Read",
+      "cenario": "Consultar a planilha orçamentária do projeto.",
+      "esperado": "O item aparece na etapa Produção com os valores gravados.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-25-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-25-banco.png",
+        "consulta": "SELECT id, etapa, descricao, unidade, quantidade, valor_unitario FROM itens_orcamento WHERE projeto_id = 15;",
+        "saida": " id |  etapa   |          descricao           | unidade | quantidade | valor_unitario \r\n----+----------+------------------------------+---------+------------+----------------\r\n 45 | PRODUCAO | Cachê de músico (teste CRUD) | cachê   |       4.00 |         500.00\r\n(1 row)"
+      },
+      "obtido": "O item aparece na planilha, na etapa Produção, com os valores do banco.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-26",
+      "modulo": "Orçamento",
+      "operacao": "Update",
+      "cenario": "Editar o item: quantidade de 4 para 6.",
+      "esperado": "A planilha passa a mostrar total R$ 3.000,00; a mesma linha fica com quantidade 6.",
+      "mensagem": "Item atualizado.",
+      "status_http": 200,
+      "tela": "evidencias/CT-26-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-26-banco.png",
+        "consulta": "SELECT id, descricao, quantidade, valor_unitario, quantidade * valor_unitario AS total FROM itens_orcamento WHERE id = 45;",
+        "saida": " id |          descricao           | quantidade | valor_unitario |   total   \r\n----+------------------------------+------------+----------------+-----------\r\n 45 | Cachê de músico (teste CRUD) |       6.00 |         500.00 | 3000.0000\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Item atualizado.\". Banco: item id 45 com quantidade 6 e total 3000,00.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-27",
+      "modulo": "Orçamento",
+      "operacao": "Validação",
+      "cenario": "Tentar adicionar um item com quantidade 0 e valor unitário \"abc\".",
+      "esperado": "O sistema recusa com mensagem de erro de valor; nenhum item novo é gravado.",
+      "mensagem": "Não entendi o valor unitário \"abc\". Use, por exemplo, 1.500,00.",
+      "status_http": 200,
+      "tela": "evidencias/CT-27-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-27-banco.png",
+        "consulta": "SELECT count(*) AS itens_do_projeto, 1 AS antes_do_teste FROM itens_orcamento WHERE projeto_id = 15;",
+        "saida": " itens_do_projeto | antes_do_teste \r\n------------------+----------------\r\n                1 |              1\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Não entendi o valor unitário \"abc\". Use, por exemplo, 1.500,00.\". Quantidade de itens inalterada (1).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-28",
+      "modulo": "Orçamento",
+      "operacao": "Delete",
+      "cenario": "Excluir o item da planilha.",
+      "esperado": "O item some da planilha; a linha é removida de itens_orcamento.",
+      "mensagem": "Item tirado do orçamento.",
+      "status_http": 200,
+      "tela": "evidencias/CT-28-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-28-banco.png",
+        "consulta": "SELECT count(*) AS encontrados FROM itens_orcamento WHERE id = 45;",
+        "saida": " encontrados \r\n-------------\r\n           0\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Item tirado do orçamento.\". Item id 45 removido (count = 0).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-29",
+      "modulo": "Orçamento",
+      "operacao": "Registro inexistente",
+      "cenario": "Abrir a edição de um item que não existe (/orcamento/itens/999999/editar).",
+      "esperado": "Resposta 404 \"Não encontramos isso\".",
+      "mensagem": "Não encontramos isso",
+      "status_http": 404,
+      "tela": "evidencias/CT-29-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-29-banco.png",
+        "consulta": "SELECT count(*) FROM itens_orcamento WHERE id = 999999;",
+        "saida": " count \r\n-------\r\n     0\r\n(1 row)"
+      },
+      "obtido": "HTTP 404, página \"Não encontramos isso\".",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-30",
+      "modulo": "Documentos",
+      "operacao": "Create",
+      "cenario": "Enviar o arquivo \"comprovante-teste-crud.pdf\" como documento do próprio usuário no projeto, com validade 31/12/2027.",
+      "esperado": "O documento aparece na lista do projeto; linha nova em documentos e o arquivo guardado no armazenamento.",
+      "mensagem": "Documento enviado.",
+      "status_http": 200,
+      "tela": "evidencias/CT-30-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-30-banco.png",
+        "consulta": "SELECT d.id, d.nome_original, o.nome AS categoria, d.validade, d.tamanho, d.content_type FROM documentos d JOIN opcoes o ON o.id = d.categoria_id WHERE d.id = 21;",
+        "saida": " id |       nome_original        | categoria |  validade  | tamanho |  content_type   \r\n----+----------------------------+-----------+------------+---------+-----------------\r\n 21 | comprovante-teste-crud.pdf | RG        | 2027-12-31 |     193 | application/pdf\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Documento enviado.\". Banco: documento id 21 com categoria e validade 2027-12-31.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-31",
+      "modulo": "Documentos",
+      "operacao": "Read",
+      "cenario": "Consultar a lista de documentos do projeto.",
+      "esperado": "O documento aparece com categoria e validade iguais às do banco.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-31-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-31-banco.png",
+        "consulta": "SELECT id, nome_original, validade, enviado_em FROM documentos WHERE projeto_id = 15;",
+        "saida": " id |       nome_original        |  validade  |         enviado_em         \r\n----+----------------------------+------------+----------------------------\r\n 21 | comprovante-teste-crud.pdf | 2027-12-31 | 2026-12-10 16:45:14.580229\r\n(1 row)"
+      },
+      "obtido": "O documento aparece na lista com os dados do banco.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-32",
+      "modulo": "Documentos",
+      "operacao": "Update",
+      "cenario": "Editar o documento: trocar a categoria e a validade para 30/06/2028.",
+      "esperado": "A lista mostra a validade nova; a mesma linha passa a ter categoria e validade novas.",
+      "mensagem": "Documento atualizado.",
+      "status_http": 200,
+      "tela": "evidencias/CT-32-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-32-banco.png",
+        "consulta": "SELECT d.id, d.nome_original, o.nome AS categoria, d.validade FROM documentos d JOIN opcoes o ON o.id = d.categoria_id WHERE d.id = 21;",
+        "saida": " id |       nome_original        |            categoria             |  validade  \r\n----+----------------------------+----------------------------------+------------\r\n 21 | comprovante-teste-crud.pdf | Certidão de regularidade do FGTS | 2028-06-30\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Documento atualizado.\". Banco: documento id 21 com validade 2028-06-30 e categoria trocada.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-33",
+      "modulo": "Documentos",
+      "operacao": "Validação",
+      "cenario": "Tentar enviar um arquivo de tipo não permitido (\"programa.exe\").",
+      "esperado": "O sistema recusa com \"Tipo de arquivo não permitido...\"; nenhum documento novo é gravado.",
+      "mensagem": "Tipo de arquivo não permitido. Use: doc, docx, jpeg, jpg, odt, pdf, png, txt, xls, xlsx.",
+      "status_http": 200,
+      "tela": "evidencias/CT-33-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-33-banco.png",
+        "consulta": "SELECT count(*) AS documentos_do_projeto, 1 AS antes_do_teste FROM documentos WHERE projeto_id = 15;",
+        "saida": " documentos_do_projeto | antes_do_teste \r\n-----------------------+----------------\r\n                     1 |              1\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Tipo de arquivo não permitido. Use: doc, docx, jpeg, jpg, odt, pdf, png, txt, xls, xlsx.\". Quantidade de documentos inalterada (1).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-34",
+      "modulo": "Documentos",
+      "operacao": "Delete",
+      "cenario": "Excluir o documento pela lista do projeto.",
+      "esperado": "O documento some da lista; a linha é removida de documentos.",
+      "mensagem": "Documento excluído.",
+      "status_http": 200,
+      "tela": "evidencias/CT-34-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-34-banco.png",
+        "consulta": "SELECT count(*) AS encontrados FROM documentos WHERE id = 21;",
+        "saida": " encontrados \r\n-------------\r\n           0\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Documento excluído.\". Documento id 21 removido (count = 0).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-35",
+      "modulo": "Documentos",
+      "operacao": "Registro inexistente",
+      "cenario": "Abrir a edição de um documento que não existe (/documentos/999999/editar).",
+      "esperado": "Resposta 404 \"Não encontramos isso\".",
+      "mensagem": "Não encontramos isso",
+      "status_http": 404,
+      "tela": "evidencias/CT-35-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-35-banco.png",
+        "consulta": "SELECT count(*) FROM documentos WHERE id = 999999;",
+        "saida": " count \r\n-------\r\n     0\r\n(1 row)"
+      },
+      "obtido": "HTTP 404, página \"Não encontramos isso\".",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-36",
+      "modulo": "Catálogo",
+      "operacao": "Create",
+      "cenario": "Na página Pessoas, criar a função \"Função Teste CRUD\".",
+      "esperado": "A função aparece na lista de funções; linha nova em opcoes do tipo FUNCAO com o usuário como dono.",
+      "mensagem": "Adicionado.",
+      "status_http": 200,
+      "tela": "evidencias/CT-36-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-36-banco.png",
+        "consulta": "SELECT id, nome, tipo, dono_id FROM opcoes WHERE id = 26;",
+        "saida": " id |       nome        |  tipo  | dono_id \r\n----+-------------------+--------+---------\r\n 26 | Função Teste CRUD | FUNCAO |       5\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Adicionado.\". Banco: opção id 26, tipo FUNCAO, dono_id 5.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-37",
+      "modulo": "Catálogo",
+      "operacao": "Read",
+      "cenario": "Consultar a lista de funções na página Pessoas.",
+      "esperado": "A função criada aparece junto com as funções padrão.",
+      "mensagem": "",
+      "status_http": 200,
+      "tela": "evidencias/CT-37-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-37-banco.png",
+        "consulta": "SELECT id, nome, tipo, dono_id FROM opcoes WHERE tipo = 'FUNCAO' AND (dono_id IS NULL OR dono_id = 5) ORDER BY id DESC LIMIT 5;",
+        "saida": " id |       nome        |  tipo  | dono_id \r\n----+-------------------+--------+---------\r\n 26 | Função Teste CRUD | FUNCAO |       5\r\n 10 | Designer          | FUNCAO |        \r\n  9 | Roteirista        | FUNCAO |        \r\n  8 | Iluminador        | FUNCAO |        \r\n  7 | Ator/Atriz        | FUNCAO |        \r\n(5 rows)"
+      },
+      "obtido": "A função aparece na lista; o banco retorna a mesma linha.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-38",
+      "modulo": "Catálogo",
+      "operacao": "Update",
+      "cenario": "Renomear a função para \"Função Teste CRUD (editada)\".",
+      "esperado": "A lista mostra o nome novo; a mesma linha de opcoes fica com o nome novo.",
+      "mensagem": "Nome atualizado.",
+      "status_http": 200,
+      "tela": "evidencias/CT-38-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-38-banco.png",
+        "consulta": "SELECT id, nome, tipo FROM opcoes WHERE id = 26;",
+        "saida": " id |            nome             |  tipo  \r\n----+-----------------------------+--------\r\n 26 | Função Teste CRUD (editada) | FUNCAO\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Nome atualizado.\". Banco: opção id 26 renomeada.",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-39",
+      "modulo": "Catálogo",
+      "operacao": "Validação",
+      "cenario": "Tentar criar uma função com nome de 1 caractere (\"X\").",
+      "esperado": "O sistema recusa com \"O nome precisa ter pelo menos 2 caracteres.\"; nada é gravado.",
+      "mensagem": "O nome precisa ter pelo menos 2 caracteres.",
+      "status_http": 200,
+      "tela": "evidencias/CT-39-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-39-banco.png",
+        "consulta": "SELECT count(*) AS opcoes_do_usuario, 1 AS antes_do_teste FROM opcoes WHERE dono_id = 5;",
+        "saida": " opcoes_do_usuario | antes_do_teste \r\n-------------------+----------------\r\n                 1 |              1\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"O nome precisa ter pelo menos 2 caracteres.\". Quantidade inalterada (1).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-40",
+      "modulo": "Catálogo",
+      "operacao": "Delete",
+      "cenario": "Excluir a função criada.",
+      "esperado": "A função some da lista; a linha é removida de opcoes.",
+      "mensagem": "Apagado.",
+      "status_http": 200,
+      "tela": "evidencias/CT-40-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-40-banco.png",
+        "consulta": "SELECT count(*) AS encontradas FROM opcoes WHERE id = 26;",
+        "saida": " encontradas \r\n-------------\r\n           0\r\n(1 row)"
+      },
+      "obtido": "Mensagem \"Apagado.\". Opção id 26 removida (count = 0).",
+      "status": "Aprovado"
+    },
+    {
+      "id": "CT-41",
+      "modulo": "Catálogo",
+      "operacao": "Registro inexistente",
+      "cenario": "Tentar renomear uma opção que não existe (POST /catalogo/999999/renomear).",
+      "esperado": "Resposta 404 \"Não encontramos isso\"; nada muda no banco.",
+      "mensagem": "Não encontramos isso",
+      "status_http": 404,
+      "tela": "evidencias/CT-41-tela.png",
+      "banco": {
+        "imagem": "evidencias/CT-41-banco.png",
+        "consulta": "SELECT count(*) FROM opcoes WHERE id = 999999 OR nome = 'Nome qualquer';",
+        "saida": " count \r\n-------\r\n     0\r\n(1 row)"
+      },
+      "obtido": "HTTP 404, página \"Não encontramos isso\". Nenhuma opção criada ou alterada.",
+      "status": "Aprovado"
+    }
+  ]
+}

@@ -4,6 +4,8 @@ Plataforma web para **artistas independentes e produtores culturais de Pernambuc
 
 Trabalho acadêmico da AESA-CESA (Análise e Desenvolvimento de Sistemas), disciplinas PDSOB/PDSCOB. Projeto individual de Eduardo Menezes Carvalho, 2026.
 
+![Demonstração do SGC: página inicial, Home, projeto, tarefas, orçamento, editais de PE e chat](docs/demo/sgc-demo.gif)
+
 ## O que faz
 
 - **Projetos** com equipe e papéis de acesso (Criador, Gerente, Colaborador). Cada pessoa vê apenas os projetos de que participa.
@@ -33,7 +35,9 @@ mvn test            # roda os testes (não precisa do PostgreSQL)
 mvn spring-boot:run # sobe o sistema em http://localhost:8080
 ```
 
-A conexão com o banco usa os valores de desenvolvimento do `application.properties`. Em outro ambiente, defina as variáveis `SGC_DB_URL`, `SGC_DB_USUARIO` e `SGC_DB_SENHA`.
+A senha do banco não fica no repositório. Antes de subir o sistema, copie `sgc/.env.exemplo` para `sgc/.env` e preencha `SGC_DB_SENHA` com a senha do seu PostgreSQL (o `.env` é ignorado pelo Git). Endereço e usuário têm valores padrão para desenvolvimento; em outro ambiente, defina também `SGC_DB_URL` e `SGC_DB_USUARIO`.
+
+A estrutura do banco (18 tabelas) está em `sgc/banco/esquema.sql`: `psql -U postgres -d sgc -f banco/esquema.sql`.
 
 ## Estrutura
 
