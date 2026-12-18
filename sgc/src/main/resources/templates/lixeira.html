@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!--/* Lixeira: documentos de perfis excluídos, apagados de vez depois de 10 dias. */-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Lixeira', 'lixeira', ~{::main})}">
+<body>
+<main>
+    <h1>Lixeira</h1>
+    <p class="subtitulo" th:text="'Documentos excluídos dos perfis ficam aqui por ' + ${dias} + ' dias e depois são apagados de vez. Ao restaurar, o documento volta para o perfil e para os projetos em que estava.'">
+        Documentos excluídos ficam aqui por 10 dias.</p>
+
+    <p class="vazio" th:if="${#lists.isEmpty(itens)}">A lixeira está vazia.</p>
+
+    <ul class="docs-perfil lixeira-lista" th:unless="${#lists.isEmpty(itens)}">
+        <li class="doc-item" th:each="d : ${itens}" th:with="falta=${d.diasParaApagar}">
+            <span class="doc-tipo" aria-hidden="true" th:text="${d.extensao}">PDF</span>
+            <div class="doc-info">
+                <b th:text="${d.tipo}">RG</b>
+                <span class="doc-arquivo">
+                    <a class="link-texto" th:href="@{/pessoas/perfil/{id}(id=${d.contato.id})}" th:text="${d.contato.nome}">Zé</a>
+                    <span th:text="' · ' + ${d.nomeOriginal} + ' · excluído em ' + ${#temporals.format(d.excluidoEm, 'dd/MM/yyyy HH:mm')}">rg.pdf</span>
+                </span>
+            </div>
+            <div class="doc-prazo">
+                <span class="selo aviso" th:text="${falta <= 1} ? 'apagado em 1 dia' : 'apagado em ' + ${falta} + ' dias'">10 dias</span>
+            </div>
+            <div class="doc-acoes">
+                <form method="post" th:action="@{/lixeira/{doc}/restaurar(doc=${d.id})}">
+                    <button class="botao sec pequeno" type="submit"
+                            th:attr="aria-label='Restaurar ' + ${d.tipo} + ' de ' + ${d.contato.nome}">Restaurar</button>
+                </form>
+                <form method="post" th:action="@{/lixeira/{doc}/apagar-de-vez(doc=${d.id})}"
+                      th:attr="data-confirmar='Apagar de vez ' + ${d.tipo} + ' de ' + ${d.contato.nome} + '? O arquivo some e não dá para recuperar.'">
+                    <button class="botao perigo pequeno" type="submit">Apagar de vez</button>
+                </form>
+            </div>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

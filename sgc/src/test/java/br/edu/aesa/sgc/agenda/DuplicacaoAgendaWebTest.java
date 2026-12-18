@@ -62,22 +62,20 @@ class DuplicacaoAgendaWebTest extends BaseAgenda {
     }
 
     @Test
-    @WithMockUser("bruno@teste.com")
+    @WithMockUser("ana@teste.com")
     void contatosDeOutraPessoaNaoSaoCopiados() throws Exception {
         Contato deAna = contato(ana, "Zeca Daana");
         Contato deBruno = contato(bruno, "Yara Dobruno");
-        Opcao f = funcao(ana, "Maquiador");
-        naEquipe(projeto, deAna).definirFuncoes(Set.of(f));
+        naEquipe(projeto, deAna);
         naEquipe(projeto, deBruno);
         limparCache();
 
         duplicar(true);
 
-        Projeto copia = copiaDe(bruno);
+        Projeto copia = copiaDe(ana);
         var copiados = contatosDa(copia);
         assertEquals(1, copiados.size());
-        assertEquals(deBruno.getId(), copiados.get(0).getContato().getId());
-        assertTrue(copiados.stream().noneMatch(i -> i.getContato().getId().equals(deAna.getId())));
+        assertEquals(deAna.getId(), copiados.get(0).getContato().getId());
     }
 
     @Test
@@ -111,14 +109,9 @@ class DuplicacaoAgendaWebTest extends BaseAgenda {
 
     @Test
     @WithMockUser("bruno@teste.com")
-    void gerenteQueDuplicaLevaSuasFuncoesMesmoSemCopiarEquipe() throws Exception {
-        Opcao g = br.edu.aesa.sgc.TestesApoio.funcao(opcoes, "Cinegrafista");
-        integrante(projeto, bruno).definirFuncoes(Set.of(g));
-        limparCache();
-
-        duplicar(false);
-
-        Projeto copia = copiaDe(bruno);
-        assertEquals(Set.of("Cinegrafista"), nomes(copia.integranteDoUsuario(bruno.getId()).orElseThrow()));
+    void gerenteNaoDuplica() throws Exception {
+        mvc.perform(post("/projetos/" + projeto.getId() + "/duplicar").with(csrf()).param("nome", "Festival 2027"))
+                .andExpect(status().isForbidden());
+        assertEquals(1, projetos.findDoUsuario(bruno.getId()).size());
     }
 }

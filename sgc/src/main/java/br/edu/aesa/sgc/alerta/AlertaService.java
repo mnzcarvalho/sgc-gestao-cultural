@@ -40,6 +40,7 @@ public class AlertaService {
 
     private final UsuarioRepository usuarios;
     private final ParticipacaoRepository participacoes;
+    private final br.edu.aesa.sgc.projeto.ArquivamentoRepository arquivamentos;
     private final ProjetoRepository projetos;
     private final DocumentoRepository documentos;
     private final EditalRepository editais;
@@ -49,7 +50,9 @@ public class AlertaService {
 
     public AlertaService(UsuarioRepository usuarios, ParticipacaoRepository participacoes, ProjetoRepository projetos,
                          DocumentoRepository documentos, EditalRepository editais, Clock relogio,
-                         TarefaRepository tarefas, EditalSalvoRepository editaisSalvos) {
+                         TarefaRepository tarefas, EditalSalvoRepository editaisSalvos,
+                         br.edu.aesa.sgc.projeto.ArquivamentoRepository arquivamentos) {
+        this.arquivamentos = arquivamentos;
         this.usuarios = usuarios;
         this.participacoes = participacoes;
         this.projetos = projetos;
@@ -66,9 +69,13 @@ public class AlertaService {
         LocalDate limite = hoje.plusDays(SituacaoPrazo.DIAS_DE_AVISO);
 
         List<Participacao> minhas = participacoes.findDoUsuario(usuarioId);
+        Set<Long> arquivados = arquivamentos.mapaDoUsuario(usuarioId).keySet();   // arquivei para mim: sem alertas
         Set<Long> idsProjetos = new LinkedHashSet<>();
         Set<Long> idsGestor = new HashSet<>();
         for (Participacao pa : minhas) {
+            if (arquivados.contains(pa.getProjeto().getId())) {
+                continue;
+            }
             idsProjetos.add(pa.getProjeto().getId());
             if (pa.getPapel() == Papel.CRIADOR || pa.getPapel() == Papel.GERENTE) {
                 idsGestor.add(pa.getProjeto().getId());
@@ -92,7 +99,7 @@ public class AlertaService {
         // documentos vencidos há mais de 90 dias deixam de alertar (senão alertariam para sempre)
         for (Documento d : documentos.comValidadeEntre(idsProjetos, hoje.minusDays(DIAS_DE_VENCIDOS), limite)) {
             boolean veEste = d.visivelPara(usuarioId, idsGestor.contains(d.getProjeto().getId()));
-            if (veEste) {
+            if (veEste && !documentos.foiRenovado(d)) {   // a versão antiga de um documento renovado não alerta
                 alertas.add(new Alerta("Documento",
                         d.getTipo() + " de " + d.getDono().getNome() + " (" + d.getProjeto().getNome() + ") " + quando(d.getValidade(), hoje),
                         "/projetos/" + d.getProjeto().getId() + "/documentos",
@@ -106,17 +113,20 @@ public class AlertaService {
             }
             alertas.add(new Alerta("Edital",
                     "Inscrições do edital " + e.getNome() + " (" + e.getProjeto().getNome() + ") " + quandoInscricao(e.getPrazoInscricao(), hoje),
-                    "/editais/" + e.getId(), SituacaoPrazo.de(e.getPrazoInscricao(), hoje), e.getPrazoInscricao()));
+                    e.getEndereco(), SituacaoPrazo.de(e.getPrazoInscricao(), hoje), e.getPrazoInscricao()));
         }
 
         for (Edital e : editais.comProximaDataEntre(idsProjetos, hoje.minusDays(DIAS_DE_AVISO_TAREFA), hoje.plusDays(DIAS_DE_AVISO_TAREFA))) {
             String etapa = e.getProximaEtapa() == null ? "Próxima etapa" : e.getProximaEtapa();
             alertas.add(new Alerta("Edital", etapa + " do edital " + e.getNome() + " (" + e.getProjeto().getNome() + ") "
                     + quando(e.getProximaData(), hoje).replace("vence", "é").replace("venceu", "foi"),
-                    "/editais/" + e.getId(), SituacaoPrazo.de(e.getProximaData(), hoje), e.getProximaData()));
+                    e.getEndereco(), SituacaoPrazo.de(e.getProximaData(), hoje), e.getProximaData()));
         }
 
         for (Projeto p : projetos.findDoUsuario(usuarioId)) {
+            if (arquivados.contains(p.getId())) {
+                continue;
+            }
             LocalDate prazo = p.getPrazoFinal();
             if (prazo != null && !prazo.isAfter(limite) && !prazo.isBefore(hoje.minusDays(SituacaoPrazo.DIAS_DE_AVISO))) {
                 alertas.add(new Alerta("Projeto", "Prazo final do projeto " + p.getNome() + " " + quando(prazo, hoje),

@@ -21,3 +21,12 @@ pr.txt
 
 # Artes originais em alta (fora do projeto)
 sgc/arte-original/
+
+# Documentação acadêmica, vídeo e apoio da banca (ficam só no computador;
+# no repositório fica só o sistema, o README e o GIF que ele mostra)
+/docs/*
+!/docs/demo/
+/docs/demo/*
+!/docs/demo/sgc-demo.gif
+sgc/banco/abrir-banco.ps1
+sgc/banco/consultas-banca.sql

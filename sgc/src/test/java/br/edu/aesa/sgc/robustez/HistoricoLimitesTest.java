@@ -81,14 +81,20 @@ class HistoricoLimitesTest {
 
     @Test
     @WithMockUser("ana@teste.com")
-    void paginaDeHistoricoMostraNoMaximo100Eventos() throws Exception {
+    void historicoDoProjetoMostra50PorVezEMostrarMaisTrazOutros50() throws Exception {
         for (int i = 0; i < 101; i++) {
             evento(ana, "evento " + i, i, Visibilidade.TODOS);
         }
+        String url = "/projetos/" + projeto.getId() + "/historico";
 
-        mvc.perform(get("/historico"))
-                .andExpect(status().isOk())
-                .andExpect(model().attribute("eventos", hasSize(100)));
+        var h = (HistoricoService.DoProjeto) mvc.perform(get(url)).andExpect(status().isOk())
+                .andReturn().getModelAndView().getModel().get("h");
+        assertEquals(50, h.mostrando());
+        assertTrue(h.temMais());
+        var mais = (HistoricoService.DoProjeto) mvc.perform(get(url).param("quantos", "100"))
+                .andReturn().getModelAndView().getModel().get("h");
+        assertEquals(100, mais.mostrando());
+        assertEquals(101, mais.filtrados());
     }
 
     @Test

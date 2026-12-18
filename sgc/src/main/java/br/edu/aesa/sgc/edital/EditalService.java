@@ -52,7 +52,7 @@ public class EditalService {
         List<Item> itens = editais.findByProjetoIdOrderByPrazoInscricaoAsc(projetoId).stream()
                 .map(e -> new Item(e, SituacaoPrazo.de(e.getPrazoInscricao(), hoje)))
                 .toList();
-        return new Lista(projeto, itens, gestor(projeto, emailLogado));
+        return new Lista(projeto, itens, criador(projeto, emailLogado));
     }
 
     @Transactional(readOnly = true)
@@ -152,12 +152,24 @@ public class EditalService {
 
     private Projeto gestorDe(Long projetoId, String emailLogado) {
         Projeto projeto = projetos.buscar(projetoId, emailLogado);
-        if (!gestor(projeto, emailLogado)) {
-            throw new SemPermissaoException("Só o criador e os gerentes do projeto mexem nos editais.");
+        if (!criador(projeto, emailLogado)) {
+            throw new SemPermissaoException("Só o proprietário do projeto mexe nos editais.");
         }
         return projeto;
     }
 
+    /** Quem pode cadastrar, editar e acompanhar editais: só o criador. */
+    public boolean criador(Projeto projeto, String emailLogado) {
+        return projeto.ehCriador(usuarios.findByEmail(emailLogado).orElseThrow().getId());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean podeEditar(Long editalId, String emailLogado) {
+        Edital edital = buscar(editalId, emailLogado);
+        return criador(projetos.buscar(edital.getProjeto().getId(), emailLogado), emailLogado);
+    }
+
+    /** Criador e gerentes veem a conferência de documentos (o gerente cuida dos documentos). */
     private boolean gestor(Projeto projeto, String emailLogado) {
         return projeto.ehGestor(usuarios.findByEmail(emailLogado).orElseThrow().getId());
     }

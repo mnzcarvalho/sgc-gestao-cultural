@@ -24,6 +24,24 @@ public interface DocumentoRepository extends JpaRepository<Documento, Long> {
             + "and d.validade >= :de and d.validade <= :ate order by d.validade")
     List<Documento> comValidadeEntre(Collection<Long> projetoIds, LocalDate de, LocalDate ate);
 
+    /** Id, categoria e pessoa de cada documento: base de "/documentos/rg-carla-menezes/editar". */
+    @Query("select d.id, d.categoria.nome, coalesce(u.nome, c.nome) from Documento d join d.dono i "
+            + "left join i.usuario u left join i.contato c")
+    List<Object[]> idsENomes();
+
+    /**
+     * Há uma versão mais nova deste documento (mesma pessoa, mesma categoria, mesmo projeto)?
+     * Compara com os valores já gravados no banco (que arredonda a hora), nunca com os da memória.
+     */
+    @Query("select count(n) > 0 from Documento n, Documento d where d.id = :id and n.id <> d.id "
+            + "and n.projeto = d.projeto and n.dono = d.dono and n.categoria = d.categoria "
+            + "and (n.enviadoEm > d.enviadoEm or (n.enviadoEm = d.enviadoEm and n.id > d.id))")
+    boolean temVersaoMaisNova(@org.springframework.data.repository.query.Param("id") Long id);
+
+    default boolean foiRenovado(Documento d) {
+        return temVersaoMaisNova(d.getId());
+    }
+
     @EntityGraph(attributePaths = {"dono", "projeto", "categoria"})
     List<Documento> findByDonoIdOrderByEnviadoEmDesc(Long integranteId);
 
@@ -32,4 +50,6 @@ public interface DocumentoRepository extends JpaRepository<Documento, Long> {
     long countByDonoContatoId(Long contatoId);
 
     long countByDonoId(Long integranteId);
+
+    List<Documento> findByOrigemId(Long documentoPessoalId);
 }

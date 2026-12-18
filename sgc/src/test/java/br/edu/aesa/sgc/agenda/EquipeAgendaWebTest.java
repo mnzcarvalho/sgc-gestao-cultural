@@ -51,7 +51,7 @@ class EquipeAgendaWebTest extends BaseAgenda {
 
         mvc.perform(post(base() + "/equipe/agenda").with(csrf())
                         .param("contatoId", zeca.getId().toString()).param("funcoes", f.getId().toString()))
-                .andExpect(redirectedUrl(base()))
+                .andExpect(redirectedUrl(base() + "/equipe"))
                 .andExpect(flash().attributeExists("msg"));
 
         Integrante i = doContato(zeca);
@@ -201,14 +201,14 @@ class EquipeAgendaWebTest extends BaseAgenda {
                         .param("funcoes", f.getId().toString()))
                 .andExpect(flash().attributeExists("erro"));
         mvc.perform(get(base() + "/integrantes/" + i.getId() + "/funcoes"))
-                .andExpect(redirectedUrl(base()))
+                .andExpect(redirectedUrl(base() + "/equipe"))
                 .andExpect(flash().attributeExists("erro"));
         assertTrue(nomesDasFuncoes(doContato(deBruno)).isEmpty());
     }
 
     @Test
     @WithMockUser("bruno@teste.com")
-    void gerenteSoDefineFuncoesNosProprioContatos() throws Exception {
+    void gerenteDefineFuncoesDeTodaAEquipeQueEnxerga() throws Exception {
         Contato meu = contato(bruno, "Yara");
         Contato deAna = contato(ana, "Zeca");
         Integrante imeu = naEquipe(projeto, meu);
@@ -220,12 +220,12 @@ class EquipeAgendaWebTest extends BaseAgenda {
 
         mvc.perform(post(base() + "/integrantes/" + imeu.getId() + "/funcoes").with(csrf()).param("funcoes", fid))
                 .andExpect(flash().attributeExists("msg"));
-        // contato de outro gestor: "não está neste projeto"
+        // pessoa com login: o gerente edita as pessoas da equipe
+        mvc.perform(post(base() + "/integrantes/" + icarla.getId() + "/funcoes").with(csrf()).param("funcoes", fid))
+                .andExpect(flash().attributeExists("msg"));
+        // contato de outro gestor ele nem enxerga: "não está neste projeto"
         mvc.perform(post(base() + "/integrantes/" + iana.getId() + "/funcoes").with(csrf()).param("funcoes", fid))
                 .andExpect(flash().attributeExists("erro"));
-        // pessoa com login: o gerente não pode
-        mvc.perform(post(base() + "/integrantes/" + icarla.getId() + "/funcoes").with(csrf()).param("funcoes", fid))
-                .andExpect(status().isForbidden());
 
         assertEquals(Set.of("Maquiador"), nomesDasFuncoes(doContato(meu)));
         assertTrue(nomesDasFuncoes(doContato(deAna)).isEmpty());
@@ -287,7 +287,7 @@ class EquipeAgendaWebTest extends BaseAgenda {
         limparCache();
 
         mvc.perform(post(base() + "/integrantes/" + i.getId() + "/remover").with(csrf()))
-                .andExpect(redirectedUrl(base()))
+                .andExpect(redirectedUrl(base() + "/equipe"))
                 .andExpect(flash().attributeExists("msg"));
         em.flush();
         em.clear();
@@ -341,11 +341,11 @@ class EquipeAgendaWebTest extends BaseAgenda {
         em.flush();
         em.clear();
 
-        mvc.perform(get("/historico").with(ana_))
+        mvc.perform(get(base() + "/historico").with(ana_))
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("Zeca Daana")));
         for (String quem : new String[]{"bruno@teste.com", "carla@teste.com"}) {
-            mvc.perform(get("/historico").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(quem)))
+            mvc.perform(get(base() + "/historico").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(quem)))
                     .andExpect(status().isOk())
                     .andExpect(content().string(Matchers.not(Matchers.containsString("Zeca Daana"))));
         }

@@ -84,11 +84,17 @@ class EditalWebTest {
 
     @Test
     @WithMockUser("bruno@teste.com")
-    void gerenteTambemCadastra() throws Exception {
+    void gerenteNaoMexeEmEditaisSoOCriador() throws Exception {
         mvc.perform(post(urlProjeto("/editais")).with(csrf())
                         .param("nome", "Outro").param("prazoInscricao", "2027-05-05"))
-                .andExpect(status().is3xxRedirection());
-        assertEquals(1, editais.findByProjetoIdOrderByPrazoInscricaoAsc(projeto.getId()).size());
+                .andExpect(status().isForbidden());
+        assertTrue(editais.findByProjetoIdOrderByPrazoInscricaoAsc(projeto.getId()).isEmpty());
+
+        Edital e = novoEdital();
+        mvc.perform(post("/editais/" + e.getId() + "/excluir").with(csrf())).andExpect(status().isForbidden());
+        // mas vê a conferência dos documentos, que é a parte dele
+        mvc.perform(get(e.getEndereco())).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.not(Matchers.containsString(e.getEndereco() + "/editar"))));
     }
 
     @Test
@@ -113,7 +119,7 @@ class EditalWebTest {
         mvc.perform(get(urlProjeto("/editais"))).andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("Edital Cultura PE")))
                 .andExpect(content().string(Matchers.not(Matchers.containsString("Novo edital"))));
-        mvc.perform(get("/editais/" + e.getId())).andExpect(status().isOk())
+        mvc.perform(get(e.getEndereco())).andExpect(status().isOk())
                 .andExpect(content().string(Matchers.not(Matchers.containsString("Enviado por"))));
         mvc.perform(post("/editais/" + e.getId()).with(csrf()).param("nome", "Mudou").param("prazoInscricao", "2027-05-05"))
                 .andExpect(status().isForbidden());
@@ -141,7 +147,7 @@ class EditalWebTest {
 
         mvc.perform(post("/editais/" + e.getId()).with(csrf())
                         .param("nome", "Novo nome").param("prazoInscricao", "2027-04-10").param("documentosExigidos", "Só RG"))
-                .andExpect(redirectedUrl("/editais/" + e.getId()));
+                .andExpect(redirectedUrl(e.getEndereco()));
         Edital editado = editais.carregar(e.getId()).orElseThrow();
         assertEquals("Novo nome", editado.getNome());
         assertEquals(List.of("Só RG"), editado.getDocumentosExigidos());
@@ -162,7 +168,7 @@ class EditalWebTest {
         documentos.saveAndFlush(new Documento(projeto, daCarla, br.edu.aesa.sgc.TestesApoio.categoria(opcoes, "Currículo"),
                 "cv.pdf", "a2", "application/pdf", 1, LocalDate.of(2027, 1, 1), LocalDateTime.now()));   // vence antes do prazo (01/03/2027)
 
-        mvc.perform(get("/editais/" + e.getId()))
+        mvc.perform(get(e.getEndereco()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.allOf(
                         Matchers.containsString("Enviado"),

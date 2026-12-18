@@ -30,6 +30,7 @@ import br.edu.aesa.sgc.usuario.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.Ordered;
@@ -87,6 +88,10 @@ public class DadosDemonstracao implements ApplicationRunner {
     private final TransactionTemplate transacao;
     private final Clock relogio;
 
+    /** 5 = cenário completo; 3 = cenário enxuto (Marina, Rafael e Juliana, 4 projetos). */
+    @Value("${sgc.demo.contas:5}")
+    private int quantidadeDeContas = 5;
+
     private LocalDate hoje;
     private Map<String, Opcao> funcoes;
     private Map<String, Opcao> categorias;
@@ -120,8 +125,140 @@ public class DadosDemonstracao implements ApplicationRunner {
             return;
         }
         catalogoInicial.run(args);   // garante funções e categorias padrão antes de usar
+        if (quantidadeDeContas == 3) {
+            transacao.executeWithoutResult(s -> criarEnxuto());
+            log.info("Dados de demonstração criados: 3 contas ({} a {}).", EMAILS.get(0), EMAILS.get(2));
+            return;
+        }
         transacao.executeWithoutResult(s -> criarTudo());
         log.info("Dados de demonstração criados: 5 contas ({} a {}).", EMAILS.get(0), EMAILS.get(4));
+    }
+
+    // ------------------------------------------------------------------ cenário enxuto (3 contas)
+
+    private void criarEnxuto() {
+        hoje = LocalDate.now(relogio);
+        funcoes = padroes(TipoOpcao.FUNCAO);
+        categorias = padroes(TipoOpcao.CATEGORIA_DOC);
+
+        Usuario marina = conta("Marina Albuquerque", EMAILS.get(0), new Color(0xC2410C),
+                "Produtora cultural em Recife desde 2012. Coordenou o Festival Frevo na Rua e projetos do Funcultura e da PNAB.",
+                "https://marina.sgc-demo.test");
+        Usuario rafael = conta("Rafael Nascimento", EMAILS.get(1), new Color(0x1D4ED8),
+                "Músico e produtor musical de Olinda. Pesquisa maracatu de baque solto e música eletrônica.",
+                "https://rafael.sgc-demo.test");
+        Usuario juliana = conta("Juliana Ferraz", EMAILS.get(2), new Color(0x7C3AED),
+                "Cineasta de Caruaru. Dirigiu três curtas exibidos em festivais do Nordeste.", null);
+
+        Contato biu = contato(marina, "Seu Biu do Pife", "81987651234", null,
+                "Mestre de pífano, 40 anos de carreira. Participou do Festival de Inverno de Garanhuns.");
+        Contato carla = contato(marina, "Carla Menezes", "81996543210", "carla.luz@sgc-demo.test",
+                "Iluminadora cênica. Trabalhou em espetáculos de dança e circo no Recife.");
+        Contato pedro = contato(juliana, "Pedro Lins", "81991112233", "pedro.lins@sgc-demo.test",
+                "Diretor de fotografia. Formado em Cinema pela UFPE.");
+        Contato zeRamos = contato(rafael, "Mestre Zé Ramos", "81973336666", null,
+                "Percussionista, mestre de maracatu rural em Nazaré da Mata.");
+
+        // 1. PREPARANDO INSCRIÇÃO: a conferência mostra o que falta
+        Projeto frevo = projeto("Festival Frevo na Rua 2026",
+                "Três dias de frevo de rua no Bairro do Recife, com orquestras, passistas e oficinas abertas.",
+                hoje.plusMonths(6), marina, Map.of(rafael, Papel.GERENTE, juliana, Papel.COLABORADOR),
+                new BigDecimal("120000"));
+        funcoesDe(frevo, marina, "Direção geral", "Produção executiva");
+        funcoesDe(frevo, rafael, "Músico", "Produção");
+        funcoesDe(frevo, juliana, "Cinegrafista");
+        Integrante iBiu = naEquipe(frevo, biu, "Músico");
+        Integrante iCarla = naEquipe(frevo, carla, "Iluminador");
+        editalDe(frevo, "Funcultura Geral 2026", "Fundarpe", hoje.plusDays(12),
+                StatusInscricao.PREPARANDO, null, null, "RG", "CPF", "Currículo", "Portfólio", "Comprovante de residência");
+        Integrante iMarina = frevo.garantirIntegrante(marina);
+        Integrante iRafael = frevo.garantirIntegrante(rafael);
+        tarefa(frevo, marina, "Montar o orçamento", iMarina, -10, StatusTarefa.FEITO);
+        tarefa(frevo, marina, "Escrever a justificativa", iMarina, 4, StatusTarefa.FAZENDO);
+        tarefa(frevo, rafael, "Fechar as orquestras", iRafael, -2, StatusTarefa.FAZENDO);   // atrasada
+        tarefa(frevo, marina, "Pedir RG do Seu Biu", iBiu, 6, StatusTarefa.A_FAZER);
+        tarefa(frevo, juliana, "Vídeo de apresentação", frevo.garantirIntegrante(juliana), 9, StatusTarefa.A_FAZER);
+        itens(frevo, new Object[][]{
+                {EtapaOrcamento.PRE_PRODUCAO, "Coordenação de produção", "mês", 4, "6000"},
+                {EtapaOrcamento.PRODUCAO, "Cachê de orquestra de frevo", "cachê", 6, "8500"},
+                {EtapaOrcamento.PRODUCAO, "Palco, som e luz", "diária", 3, "9800"},
+                {EtapaOrcamento.DIVULGACAO, "Identidade visual e peças", "serviço", 1, "4500"},
+                {EtapaOrcamento.TRIBUTOS, "ISS e taxas", "verba", 1, "3200"}});
+        historico(frevo, marina, "criou o projeto", 40);
+        documento(frevo, iMarina, "Currículo", "curriculo-marina.pdf", null);
+        documento(frevo, iRafael, "Portfólio", "portfolio-rafael.pdf", null);
+        documento(frevo, iCarla, "Comprovante de residência", "residencia-carla.pdf", hoje.plusDays(5));   // vence antes do prazo
+        documento(frevo, iBiu, "CPF", "cpf-seu-biu.pdf", null);
+
+        // 2. EM EXECUÇÃO
+        Projeto mestres = projeto("Documentário Mestres do Agreste",
+                "Longa documental sobre mestres de cultura popular de Caruaru, Bezerros e Arcoverde.",
+                hoje.plusMonths(5), juliana, Map.of(marina, Papel.GERENTE, rafael, Papel.COLABORADOR),
+                new BigDecimal("180000"));
+        funcoesDe(mestres, juliana, "Direção geral", "Roteirista");
+        funcoesDe(mestres, marina, "Produção executiva");
+        funcoesDe(mestres, rafael, "Músico");
+        Integrante iPedro = naEquipe(mestres, pedro, "Cinegrafista");
+        editalDe(mestres, "PNAB Audiovisual Pernambuco", "Secult-PE", hoje.minusMonths(6),
+                StatusInscricao.EM_EXECUCAO, "Relatório de execução", hoje.plusDays(18),
+                "RG", "CPF", "Currículo", "Comprovante de residência");
+        Integrante iJuliana = mestres.garantirIntegrante(juliana);
+        Integrante iMarinaM = mestres.garantirIntegrante(marina);
+        tarefa(mestres, juliana, "Gravar em Bezerros", iPedro, -40, StatusTarefa.FEITO);
+        tarefa(mestres, juliana, "Gravar em Arcoverde", iPedro, 6, StatusTarefa.FAZENDO);
+        tarefa(mestres, marina, "Relatório parcial para a Secult", iMarinaM, 18, StatusTarefa.A_FAZER);
+        tarefa(mestres, juliana, "Contratar montador", iJuliana, -3, StatusTarefa.A_FAZER);   // atrasada
+        tarefa(mestres, rafael, "Trilha sonora original", mestres.garantirIntegrante(rafael), 60, StatusTarefa.A_FAZER);
+        itens(mestres, new Object[][]{
+                {EtapaOrcamento.PRE_PRODUCAO, "Pesquisa e roteiro", "serviço", 1, "15000"},
+                {EtapaOrcamento.PRODUCAO, "Diárias de equipe de filmagem", "diária", 20, "3200"},
+                {EtapaOrcamento.POS_PRODUCAO, "Montagem", "mês", 3, "7000"},
+                {EtapaOrcamento.DIVULGACAO, "Lançamento e cópias de exibição", "verba", 1, "9000"}});
+        historico(mestres, juliana, "criou o projeto", 240);
+        historico(mestres, marina, "mudou o edital \"PNAB Audiovisual Pernambuco\" para Em execução", 60);
+        documento(mestres, iPedro, "RG", "rg-pedro-lins.pdf", hoje.plusYears(4));
+        documento(mestres, iPedro, "Certidões negativas", "certidoes-pedro.pdf", hoje.plusDays(9));   // vence logo
+        documento(mestres, iJuliana, "Comprovante de residência", "residencia-juliana.pdf", hoje.minusDays(5));   // vencido
+
+        // 3. INSCRITO, esperando resultado
+        Projeto disco = projeto("Disco Maracatu Eletrônico",
+                "Álbum que mistura baque solto da Zona da Mata com sintetizadores, gravado com mestres de Nazaré da Mata.",
+                hoje.plusMonths(10), rafael, Map.of(juliana, Papel.COLABORADOR), null);
+        funcoesDe(disco, rafael, "Direção geral", "Músico");
+        funcoesDe(disco, juliana, "Cinegrafista");
+        Integrante iZe = naEquipe(disco, zeRamos, "Músico");
+        editalDe(disco, "Funcultura Música 2026", "Fundarpe", hoje.minusDays(12),
+                StatusInscricao.INSCRITO, "Resultado preliminar", hoje.plusDays(8),
+                "RG", "CPF", "Currículo", "Portfólio", "Carta de anuência");
+        Integrante iRafaelD = disco.garantirIntegrante(rafael);
+        tarefa(disco, rafael, "Cartas de anuência dos mestres", iZe, -20, StatusTarefa.FEITO);
+        tarefa(disco, rafael, "Enviar inscrição", iRafaelD, -12, StatusTarefa.FEITO);
+        tarefa(disco, rafael, "Agendar estúdio (se aprovado)", iRafaelD, 30, StatusTarefa.A_FAZER);
+        tarefa(disco, juliana, "Roteiro do clipe", disco.garantirIntegrante(juliana), 45, StatusTarefa.A_FAZER);
+        itens(disco, new Object[][]{
+                {EtapaOrcamento.PRODUCAO, "Estúdio de gravação", "diária", 12, "1200"},
+                {EtapaOrcamento.PRODUCAO, "Cachê de músicos", "cachê", 8, "1500"},
+                {EtapaOrcamento.POS_PRODUCAO, "Mixagem e masterização", "faixa", 10, "800"}});
+        historico(disco, rafael, "criou o projeto", 70);
+        historico(disco, rafael, "mudou o edital \"Funcultura Música 2026\" para Inscrito", 12);
+        documento(disco, iZe, "Carta de anuência", "anuencia-ze-ramos.pdf", null);
+        documento(disco, iRafaelD, "Portfólio", "portfolio-rafael.pdf", null);
+
+        // 4. CONCLUÍDO
+        Projeto sarau = projeto("Sarau Literário Palavra Solta",
+                "Doze saraus mensais na biblioteca municipal, com microfone aberto e cordelistas convidados.",
+                hoje.minusMonths(4), marina, Map.of(juliana, Papel.COLABORADOR), new BigDecimal("24000"));
+        funcoesDe(sarau, marina, "Direção geral", "Produção");
+        funcoesDe(sarau, juliana, "Cinegrafista");
+        editalDe(sarau, "Edital Literatura Viva 2025", "Prefeitura do Recife", hoje.minusMonths(16),
+                StatusInscricao.CONCLUIDO, null, null, "RG", "CPF");
+        tarefasFeitas(sarau, marina, -300, "Programação dos 12 saraus", "Convidar cordelistas", "Realizar os saraus",
+                "Prestação de contas");
+        itens(sarau, new Object[][]{
+                {EtapaOrcamento.PRODUCAO, "Cachê de convidados", "cachê", 12, "1200"},
+                {EtapaOrcamento.PRODUCAO, "Som", "diária", 12, "450"}});
+        historico(sarau, marina, "criou o projeto", 500);
+        historico(sarau, marina, "mudou o edital \"Edital Literatura Viva 2025\" para Concluído", 120);
     }
 
     // ------------------------------------------------------------------ cenário

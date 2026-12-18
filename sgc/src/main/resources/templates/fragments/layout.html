@@ -41,6 +41,9 @@
             <a th:href="@{/historico}" th:classappend="${ativo == 'historico'} ? 'ativo'" th:attr="aria-current=${ativo == 'historico'} ? 'page' : null">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 Histórico</a>
+            <a th:href="@{/lixeira}" th:classappend="${ativo == 'lixeira'} ? 'ativo'" th:attr="aria-current=${ativo == 'lixeira'} ? 'page' : null">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg>
+                Lixeira</a>
             <a th:href="@{/chat}" th:classappend="${ativo == 'chat'} ? 'ativo'" th:attr="aria-current=${ativo == 'chat'} ? 'page' : null">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 Chat
@@ -59,10 +62,38 @@
     </aside>
     <div class="principal">
         <header class="topo">
-            <span class="trilha"><span>Sistema de Gestão Cultural</span><i aria-hidden="true">/</i><b th:text="${titulo}">Página</b></span>
+            <!--/* Dentro de um projeto o caminho é clicável: Projetos / Nome do projeto / Página */-->
+            <nav class="trilha" aria-label="Caminho" th:if="${projetoNaTela != null}" th:with="pt=${projetoNaTela}">
+                <a th:href="@{/projetos}">Projetos</a><i aria-hidden="true">/</i>
+                <a th:if="${abaDoProjeto != 'geral' or titulo != 'Projeto'}" th:href="@{/projetos/{id}(id=${pt.id})}" th:text="${pt.nome}">Projeto</a>
+                <th:block th:if="${abaDoProjeto != 'geral' or titulo != 'Projeto'}"><i aria-hidden="true">/</i><b aria-current="page" th:text="${titulo}">Página</b></th:block>
+                <b th:unless="${abaDoProjeto != 'geral' or titulo != 'Projeto'}" aria-current="page" th:text="${pt.nome}">Projeto</b>
+            </nav>
+            <span class="trilha" th:unless="${projetoNaTela != null}"><span>Sistema de Gestão Cultural</span><i aria-hidden="true">/</i><b th:text="${titulo}">Página</b></span>
             <time th:with="hoje=${#temporals.createToday()}" th:datetime="${hoje}"
                   th:text="${#temporals.format(hoje, 'dd.MM.yyyy')}">01.01.2026</time>
         </header>
+        <!--/* Abas do projeto: as mesmas em todas as páginas dele, com a atual marcada */-->
+        <div class="abas-projeto" th:if="${projetoNaTela != null}" th:with="pt=${projetoNaTela}, aba=${abaDoProjeto}">
+            <nav class="abas" aria-label="Partes do projeto">
+                <a th:href="@{/projetos/{id}(id=${pt.id})}" th:classappend="${aba == 'geral'} ? 'ativa'" th:attr="aria-current=${aba == 'geral'} ? 'page' : null">Visão geral</a>
+                <a th:href="@{/projetos/{id}/equipe(id=${pt.id})}" th:classappend="${aba == 'equipe'} ? 'ativa'" th:attr="aria-current=${aba == 'equipe'} ? 'page' : null">Equipe</a>
+                <a th:href="@{/projetos/{id}/tarefas(id=${pt.id})}" th:classappend="${aba == 'tarefas'} ? 'ativa'" th:attr="aria-current=${aba == 'tarefas'} ? 'page' : null">Tarefas</a>
+                <a th:href="@{/projetos/{id}/documentos(id=${pt.id})}" th:classappend="${aba == 'documentos'} ? 'ativa'" th:attr="aria-current=${aba == 'documentos'} ? 'page' : null">Documentos</a>
+                <a th:href="@{/projetos/{id}/orcamento(id=${pt.id})}" th:classappend="${aba == 'orcamento'} ? 'ativa'" th:attr="aria-current=${aba == 'orcamento'} ? 'page' : null">Orçamento</a>
+                <a th:href="@{/projetos/{id}/editais(id=${pt.id})}" th:classappend="${aba == 'editais'} ? 'ativa'" th:attr="aria-current=${aba == 'editais'} ? 'page' : null">Editais</a>
+                <a th:href="@{/projetos/{id}/historico(id=${pt.id})}" th:classappend="${aba == 'historico'} ? 'ativa'" th:attr="aria-current=${aba == 'historico'} ? 'page' : null">Histórico</a>
+            </nav>
+            <details class="mais-projeto" th:if="${pt.criador}">
+                <summary aria-label="Mais ações do projeto" title="Mais ações do projeto">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                </summary>
+                <div class="mais-menu">
+                    <a th:href="@{/projetos/{id}/editar(id=${pt.id})}">Editar projeto</a>
+                    <a th:href="@{/projetos/{id}/duplicar(id=${pt.id})}">Duplicar projeto</a>
+                </div>
+            </details>
+        </div>
         <div class="avisos" th:if="${msg != null or erro != null}" role="status">
             <p class="msg" th:if="${msg != null}" th:text="${msg}">Mensagem</p>
             <p class="msg erro-geral" th:if="${erro != null}" th:text="${erro}">Erro</p>

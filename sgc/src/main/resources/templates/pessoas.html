@@ -4,37 +4,45 @@
 <body>
 <main>
     <h1>Pessoas</h1>
-    <p class="subtitulo">Sua agenda, quem colabora com você e as listas de funções e categorias.</p>
+    <p class="subtitulo">Os perfis que você cadastra, quem colabora com você e as listas de funções e categorias.</p>
 
-    <!-- Agenda particular -->
+    <!-- Perfis cadastrados por quem está logado (sem login próprio) -->
     <div class="secao-titulo">
-        <h2><span class="indice" aria-hidden="true">01</span>Minha agenda</h2>
-        <a class="botao" th:href="@{/contatos/novo}">Nova pessoa</a>
+        <h2><span class="indice" aria-hidden="true">01</span>Perfis</h2>
+        <a class="botao" th:href="@{/contatos/novo}">Novo perfil</a>
     </div>
     <p class="ajuda">
-        Pessoas que você cadastra sozinho, sem login. Só você as vê. Coloque-as nos seus projetos e envie os documentos
-        que elas mandarem por e-mail ou WhatsApp.
+        Pessoas que você cadastra, sem login. Só você as vê. Guarde os documentos delas no perfil
+        e escolha quais entram em cada projeto.
     </p>
-    <p class="vazio" th:if="${#lists.isEmpty(agenda)}">Sua agenda está vazia.</p>
+    <p class="vazio" th:if="${#lists.isEmpty(agenda)}">Nenhum perfil cadastrado ainda.</p>
     <table class="tabela" th:unless="${#lists.isEmpty(agenda)}">
-        <caption class="so-leitor">Minha agenda</caption>
+        <caption class="so-leitor">Perfis</caption>
         <tr><th scope="col">Pessoa</th><th scope="col">Contato</th><th scope="col">Projetos</th><th scope="col">Documentos</th><th scope="col"></th></tr>
         <tr th:each="a : ${agenda}">
             <td>
-                <span th:text="${a.contato.nome}">Nome</span>
+                <a th:href="@{/pessoas/perfil/{id}(id=${a.contato.id})}" th:text="${a.contato.nome}">Nome</a>
                 <div class="suave" th:if="${a.contato.observacao != null}" th:text="${a.contato.observacao}">obs</div>
             </td>
             <td class="suave">
                 <div th:if="${a.contato.email != null}" th:text="${a.contato.email}">email</div>
                 <div class="data" th:if="${a.contato.telefone != null}" th:text="${a.contato.telefone}">telefone</div>
             </td>
-            <td th:text="${a.projetos}">0</td>
-            <td th:text="${a.documentos}">0</td>
+            <td th:with="r=${resumo.get(a.contato.id)}">
+                <span th:text="${r.atuais} + ' agora'">1 agora</span>
+                <span class="suave" th:if="${r.anteriores > 0}" th:text="' · ' + ${r.anteriores} + ' antes'">· 1 antes</span>
+            </td>
+            <td th:with="r=${resumo.get(a.contato.id)}">
+                <span th:text="${r.documentos}">0</span>
+                <span class="selo perigo" th:if="${r.vencidos > 0}" th:text="${r.vencidos} + (${r.vencidos == 1} ? ' vencido' : ' vencidos')">1 vencido</span>
+                <span class="selo aviso" th:if="${r.vencendo > 0}" th:text="${r.vencendo} + ' vencendo'">1 vencendo</span>
+            </td>
             <td>
                 <div class="acoes">
+                    <a class="botao pequeno" th:href="@{/pessoas/perfil/{id}(id=${a.contato.id})}">Abrir perfil</a>
                     <a class="botao sec pequeno" th:href="@{/contatos/{id}/editar(id=${a.contato.id})}">Editar</a>
                     <form method="post" th:action="@{/contatos/{id}/excluir(id=${a.contato.id})}"
-                          onsubmit="return confirm('Apagar esta pessoa da agenda? Ela sai de todos os projetos.')">
+                          data-confirmar="Apagar este perfil? A pessoa sai de todos os projetos.">
                         <button class="botao perigo pequeno" type="submit">Apagar</button>
                     </form>
                 </div>
@@ -49,30 +57,40 @@
             <p class="ajuda"
                th:text="${bloco == 'FUNCAO'} ? 'O que cada pessoa faz no projeto (cinegrafista, direção geral, músico...).' : 'Tipos de documento que você envia (RG, currículo, certidão...).'">Ajuda</p>
             <div class="cartao">
-                <ul class="lista-simples">
-                    <li th:each="i : ${bloco == 'FUNCAO' ? funcoes : categorias}">
-                        <span th:if="${!i.editavel}">
-                            <span th:text="${i.opcao.nome}">Nome</span> <span class="selo">padrão</span>
-                        </span>
-                        <form th:if="${i.editavel}" class="linha" method="post"
-                              th:action="@{/catalogo/{id}/renomear(id=${i.opcao.id})}">
-                            <input type="text" name="nome" maxlength="80" required th:value="${i.opcao.nome}"
-                                   th:attr="aria-label='Nome de ' + ${i.opcao.nome}" class="entrada-texto">
-                            <button class="botao sec pequeno" type="submit">Renomear</button>
-                        </form>
-                        <form th:if="${i.editavel}" method="post" th:action="@{/catalogo/{id}/excluir(id=${i.opcao.id})}"
-                              onsubmit="return confirm('Apagar esta opção?')">
-                            <button class="botao perigo pequeno" type="submit"
-                                    th:title="${i.emUso > 0} ? 'Em uso: não pode ser apagada' : 'Apagar'">Apagar</button>
+                <ul class="lista-simples lista-opcoes">
+                    <li th:each="i : ${bloco == 'FUNCAO' ? funcoes : categorias}" th:with="o=${i.opcao}">
+                        <div class="opcao-linha">
+                            <span class="opcao-nome"><span th:text="${o.nome}">Nome</span>
+                                <span class="selo" th:unless="${i.editavel}">padrão</span>
+</span>
+                            <div class="opcao-acoes" th:if="${i.editavel}">
+                                <button class="botao-lapis" type="button"
+                                        th:attr="data-alterna='renomear-' + ${o.id}, aria-controls='renomear-' + ${o.id}, aria-label='Renomear ' + ${o.nome}, title='Renomear ' + ${o.nome}"
+                                        aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+                                <form method="post" th:action="@{/catalogo/{id}/excluir(id=${o.id})}"
+                                      th:attr="data-confirmar='Apagar “' + ${o.nome} + '”? ' + (${i.emUso > 0} ? 'Ela está em uso e não pode ser apagada enquanto estiver.' : 'Ela sai da sua lista.')">
+                                    <button class="botao-x" type="submit" th:attr="aria-label='Apagar ' + ${o.nome}, title='Apagar ' + ${o.nome}">×</button>
+                                </form>
+                            </div>
+                        </div>
+                        <form class="linha opcao-renomear" method="post" th:if="${i.editavel}" th:id="'renomear-' + ${o.id}" hidden
+                              th:action="@{/catalogo/{id}/renomear(id=${o.id})}">
+                            <input type="text" name="nome" maxlength="80" required th:value="${o.nome}"
+                                   th:attr="aria-label='Novo nome de ' + ${o.nome}" class="entrada-texto">
+                            <button class="botao pequeno" type="submit">Salvar</button>
+                            <button class="botao sec pequeno" type="button" th:attr="data-alterna='renomear-' + ${o.id}">Cancelar</button>
                         </form>
                     </li>
                 </ul>
-                <form class="linha mt-4" method="post" th:action="@{/catalogo}">
+                <button class="botao sec pequeno mt-4" type="button" th:attr="data-alterna='nova-' + ${bloco}, aria-controls='nova-' + ${bloco}"
+                        aria-expanded="false" th:text="${bloco == 'FUNCAO'} ? '+ Nova função' : '+ Nova categoria'">+ Nova</button>
+                <form class="linha mt-4 opcao-nova" method="post" th:action="@{/catalogo}" th:id="'nova-' + ${bloco}" hidden>
                     <input type="hidden" name="tipo" th:value="${bloco}">
-                    <div class="campo"><label th:for="${'novo-' + bloco}"
-                            th:text="${bloco == 'FUNCAO'} ? 'Nova função' : 'Nova categoria'">Novo</label>
-                        <input th:id="${'novo-' + bloco}" type="text" name="nome" maxlength="80" required></div>
-                    <button class="botao sec" type="submit">Adicionar</button>
+                    <input type="text" name="nome" maxlength="80" required class="entrada-texto"
+                           th:attr="aria-label=${bloco == 'FUNCAO'} ? 'Nome da nova função' : 'Nome da nova categoria'"
+                           th:placeholder="${bloco == 'FUNCAO'} ? 'Ex.: Figurinista' : 'Ex.: Certidão negativa'">
+                    <button class="botao pequeno" type="submit">Adicionar</button>
+                    <button class="botao sec pequeno" type="button" th:attr="data-alterna='nova-' + ${bloco}">Cancelar</button>
                 </form>
             </div>
         </section>
@@ -93,7 +111,7 @@
             <td>
                 <div th:each="v : ${c.vinculos}">
                     <a th:href="@{/projetos/{id}(id=${v.projetoId})}" th:text="${v.projetoNome}">Projeto</a>
-                    <span class="selo" th:classappend="${#strings.toLowerCase(v.papel)}" th:text="${v.papel}">PAPEL</span>
+                    <span class="selo" th:classappend="${#strings.toLowerCase(v.papel.name())}" th:text="${v.papel.rotulo}">PAPEL</span>
                 </div>
             </td>
         </tr>

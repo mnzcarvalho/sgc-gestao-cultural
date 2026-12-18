@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!--/* Aba Equipe do projeto: tabela (papéis, funções, ordem) e, ao lado, a mesma equipe como ficha técnica. */-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Equipe', 'projetos', ~{::main})}">
+<body>
+<main>
+    <div class="barra">
+        <div>
+            <h1>Equipe</h1>
+            <p class="subtitulo" th:text="${#lists.size(equipe.linhas)} == 1 ? '1 pessoa neste projeto' : ${#lists.size(equipe.linhas)} + ' pessoas neste projeto'">pessoas</p>
+        </div>
+        <nav class="alternador" aria-label="Como ver a equipe">
+            <a th:href="@{/projetos/{id}/equipe(id=${projeto.id})}" class="ativo" aria-current="page">Tabela</a>
+            <a th:href="@{/projetos/{id}/ficha-tecnica(id=${projeto.id})}">Ficha técnica</a>
+        </nav>
+    </div>
+
+    <p class="ajuda" th:if="${gestor}">Arraste pela alça ⠿ para mudar a ordem; ela vale também para a ficha técnica.</p>
+    <table class="tabela equipe">
+        <caption class="so-leitor">Equipe do projeto</caption>
+        <thead>
+        <tr>
+            <th scope="col">Pessoa</th><th scope="col">Contato</th><th scope="col">Funções</th>
+            <th scope="col">Acesso ao sistema</th><th scope="col"></th>
+        </tr>
+        </thead>
+        <tbody th:attr="data-ordenavel=${gestor} ? 'equipe' : null,data-url=${gestor} ? @{/projetos/{id}/equipe/ordem(id=${projeto.id})} : null">
+        <tr th:each="l : ${equipe.linhas}" th:attr="data-id=${l.integrante.id}">
+            <td>
+                <button type="button" class="alca" th:if="${gestor}" th:attr="aria-label='Mover ' + ${l.integrante.nome} + ' (setas para cima e para baixo)'">⠿</button>
+                <span class="pessoa-linha">
+                    <img class="mini-avatar" th:if="${l.integrante.usuario != null and l.integrante.usuario.fotoUrl != null}"
+                         th:src="@{${l.integrante.usuario.fotoUrl}}" alt="" width="24" height="24" loading="lazy">
+                    <span class="mini-avatar" aria-hidden="true" th:unless="${l.integrante.usuario != null and l.integrante.usuario.fotoUrl != null}"
+                          th:text="${#strings.toUpperCase(#strings.substring(l.integrante.nome, 0, 1))}">A</span>
+                    <!--/* só o criador e os gerentes abrem a página das pessoas; os demais veem o nome sem link */-->
+                    <a th:if="${gestor and l.integrante.contato != null}" th:href="@{/projetos/{p}/perfis/{c}(p=${projeto.id}, c=${l.integrante.contato.id})}"
+                       th:text="${l.integrante.nome}">Pessoa</a>
+                    <a th:if="${gestor and l.integrante.usuario != null}"
+                       th:href="@{/projetos/{p}/pessoas/{u}(p=${projeto.id}, u=${l.integrante.usuario.id})}"
+                       th:text="${l.integrante.nome}">Pessoa</a>
+                    <span th:unless="${gestor}" th:text="${l.integrante.nome}">Pessoa</span>
+                </span>
+                <span class="selo" th:if="${l.integrante.contato != null}">só você vê</span>
+            </td>
+            <td class="suave contato">
+                <div th:if="${l.integrante.email != null}" th:with="e=${l.integrante.email}"><span
+                        th:text="${#strings.substringBefore(e, '@')}">ana</span><wbr><span
+                        th:text="'@' + ${#strings.substringAfter(e, '@')}">@exemplo.com</span></div>
+                <div class="data" th:if="${l.integrante.telefone != null}" th:text="${l.integrante.telefone}">telefone</div>
+            </td>
+            <td>
+                <span class="selo" th:each="f : ${l.integrante.funcoes}" th:text="${f.nome}">Função</span>
+                <span class="suave" th:if="${#sets.isEmpty(l.integrante.funcoes)} and ${!l.podeMexer}">—</span>
+                <details class="seletor" th:if="${l.podeMexer}">
+                    <summary th:text="${#sets.isEmpty(l.integrante.funcoes)} ? '+ Escolher funções' : 'Mudar'"
+                             th:attr="aria-label='Funções de ' + ${l.integrante.nome}">Mudar</summary>
+                    <form class="seletor-painel" method="post"
+                          th:action="@{/projetos/{id}/integrantes/{iid}/funcoes(id=${projeto.id}, iid=${l.integrante.id})}">
+                        <input type="search" class="seletor-busca" placeholder="Buscar função…" data-filtro
+                               th:attr="aria-label='Buscar função para ' + ${l.integrante.nome}" autocomplete="off">
+                        <div class="seletor-lista" role="group" th:attr="aria-label='Funções de ' + ${l.integrante.nome}">
+                            <label th:each="o : ${equipe.funcoesDisponiveis}">
+                                <input type="checkbox" name="funcoes" th:value="${o.id}"
+                                       th:checked="${l.integrante.temFuncao(o.id)}">
+                                <span th:text="${o.nome}">Função</span>
+                            </label>
+                            <p class="seletor-vazio" hidden>Nenhuma função com esse nome.
+                                <button class="seletor-criar" type="submit" name="novaFuncao" data-criar
+                                        th:formaction="@{/projetos/{id}/integrantes/{iid}/funcoes/nova(id=${projeto.id}, iid=${l.integrante.id})}">+ Criar</button></p>
+                        </div>
+                        <div class="seletor-rodape">
+                            <span class="suave" data-contagem></span>
+                            <button class="botao pequeno" type="submit">Salvar</button>
+                        </div>
+                    </form>
+                </details>
+            </td>
+            <td>
+                <span th:each="pa : ${l.papeis}" class="papel">
+                    <span class="selo" th:classappend="${#strings.toLowerCase(pa.papel.name())}" th:text="${pa.papel.rotulo}">PAPEL</span>
+                    <form th:if="${equipe.podeEditar and pa.papel.name() != 'CRIADOR'}" method="post"
+                          th:action="@{/projetos/{id}/equipe/{pid}/remover(id=${projeto.id}, pid=${pa.id})}">
+                        <button class="botao sec pequeno" type="submit" th:attr="aria-label='Remover papel ' + ${pa.papel.rotulo}">Remover</button>
+                    </form>
+                </span>
+                <span class="suave" th:if="${l.integrante.contato != null}">sem acesso</span>
+                <span class="selo aviso" th:if="${l.semAcesso}">acesso removido</span>
+            </td>
+            <td>
+                <div class="acoes" th:if="${l.podeMexer}">
+                    <form th:if="${l.integrante.contato != null}" method="post"
+                          th:action="@{/projetos/{id}/integrantes/{iid}/remover(id=${projeto.id}, iid=${l.integrante.id})}"
+                          data-confirmar="Tirar esta pessoa da equipe?">
+                        <button class="botao perigo pequeno" type="submit">Tirar</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <!-- Gestores: colocar perfis cadastrados por eles (sem acesso ao sistema) -->
+    <div class="cartao mt-4" th:if="${gestor}">
+        <h3>Colocar um perfil</h3>
+        <p class="ajuda">
+            Perfis não têm acesso ao sistema e só você os vê. Os documentos ficam no perfil e você escolhe quais entram aqui.
+        </p>
+        <p class="vazio" th:if="${#lists.isEmpty(equipe.agendaDisponivel)}">
+            Não há perfis disponíveis. <a th:href="@{/contatos/novo(retorno=${'/projetos/' + projeto.id + '/equipe'})}">Cadastrar um perfil</a>.
+        </p>
+        <form th:unless="${#lists.isEmpty(equipe.agendaDisponivel)}" method="post"
+              th:action="@{/projetos/{id}/equipe/agenda(id=${projeto.id})}">
+            <div class="campo"><label for="contatoId">Pessoa</label>
+                <select id="contatoId" name="contatoId" required>
+                    <option th:each="c : ${equipe.agendaDisponivel}" th:value="${c.id}" th:text="${c.nome}">Pessoa</option>
+                </select></div>
+            <div class="campo">
+                <label for="busca-funcao-nova">Funções (opcional)</label>
+                <div class="seletor-painel embutido">
+                    <input id="busca-funcao-nova" type="search" class="seletor-busca" placeholder="Buscar função…" data-filtro autocomplete="off">
+                    <div class="seletor-lista" role="group" aria-label="Funções da pessoa">
+                        <label th:each="o : ${equipe.funcoesDisponiveis}">
+                            <input type="checkbox" name="funcoes" th:value="${o.id}">
+                            <span th:text="${o.nome}">Função</span>
+                        </label>
+                        <p class="seletor-vazio" hidden>Nenhuma função com esse nome.
+                            <button class="seletor-criar" type="submit" name="nome" data-criar formnovalidate
+                                    th:formaction="@{/catalogo(tipo='FUNCAO', retorno=${'/projetos/' + projeto.id + '/equipe'})}">+ Criar</button></p>
+                    </div>
+                    <div class="seletor-rodape"><span class="suave" data-contagem></span></div>
+                </div>
+            </div>
+            <div class="acoes"><button class="botao sec" type="submit">Colocar na equipe</button>
+            <a class="botao sec" th:href="@{/contatos/novo(retorno=${'/projetos/' + projeto.id + '/equipe'})}">Novo perfil</a></div>
+        </form>
+    </div>
+
+    <!-- Criador: convidar pessoa já cadastrada, que passa a acessar o projeto -->
+    <form class="cartao linha mt-4" th:if="${podeEditar}" method="post"
+          th:action="@{/projetos/{id}/equipe(id=${projeto.id})}">
+        <div class="campo"><label for="emailPessoa">Convidar quem já tem cadastro (e-mail) para colaborar</label>
+            <input id="emailPessoa" type="email" name="email" required></div>
+        <div class="campo"><label for="papel">Papel</label>
+            <select id="papel" name="papel">
+                <option value="COLABORADOR">Membro da equipe</option>
+                <option value="GERENTE">Gestor</option>
+            </select></div>
+        <button class="botao" type="submit">Convidar</button>
+    </form>
+</main>
+</body>
+</html>

@@ -56,7 +56,7 @@ public class EditalController {
         }
         try {
             Edital edital = service.criar(projetoId, editalForm, auth.getName());
-            return "redirect:/editais/" + edital.getId();
+            return "redirect:" + edital.getEndereco();
         } catch (RegraDeNegocioException e) {
             erros.rejectValue("prazoInscricao", "prazo.passado", e.getMessage());
             model.addAttribute("projeto", service.projetoParaCadastro(projetoId, auth.getName()));
@@ -65,45 +65,59 @@ public class EditalController {
         }
     }
 
+    /** Endereço antigo (fora do projeto): leva ao endereço dentro do projeto. */
     @GetMapping("/editais/{id}")
-    public String detalhe(@PathVariable Long id, Authentication auth, Model model) {
+    public String enderecoAntigo(@PathVariable Long id, Authentication auth) {
+        return "redirect:" + service.buscar(id, auth.getName()).getEndereco();
+    }
+
+    @GetMapping("/editais/{id}/editar")
+    public String edicaoNoEnderecoAntigo(@PathVariable Long id, Authentication auth) {
+        return "redirect:" + service.buscar(id, auth.getName()).getEndereco() + "/editar";
+    }
+
+    @GetMapping("/projetos/{projetoId}/editais/{id}")
+    public String detalhe(@PathVariable Long projetoId, @PathVariable Long id, Authentication auth, Model model) {
         EditalService.Detalhe detalhe = service.detalhar(id, auth.getName());
+        doProjeto(detalhe.edital(), projetoId);
         model.addAttribute("detalhe", detalhe);
-        model.addAttribute("gestor", detalhe.conferencia() != null);
+        model.addAttribute("gestor", detalhe.conferencia() != null);          // vê a conferência
+        model.addAttribute("podeEditar", service.podeEditar(id, auth.getName()));   // só o criador
         model.addAttribute("situacoes", StatusInscricao.values());
         model.addAttribute("marcos", Edital.MARCOS);
         return "edital";
     }
 
-    @GetMapping("/editais/{id}/editar")
-    public String editar(@PathVariable Long id, Authentication auth, Model model) {
+    @GetMapping("/projetos/{projetoId}/editais/{id}/editar")
+    public String editar(@PathVariable Long projetoId, @PathVariable Long id, Authentication auth, Model model) {
         Edital edital = service.editalParaEdicao(id, auth.getName());
+        doProjeto(edital, projetoId);
         model.addAttribute("projeto", edital.getProjeto());
         model.addAttribute("editalForm", EditalForm.de(edital));
-        preparar(model, "Editar edital", "/editais/" + id, "/editais/" + id);
+        preparar(model, "Editar edital", "/projetos/" + projetoIdDe(id, auth) + "/editais/" + id, null);
         return "edital-form";
     }
 
-    @PostMapping("/editais/{id}")
+    @PostMapping({"/editais/{id}", "/projetos/{projetoId}/editais/{id}"})
     public String salvar(@PathVariable Long id, @Valid @ModelAttribute EditalForm editalForm,
                          BindingResult erros, Authentication auth, Model model) {
         if (erros.hasErrors()) {
             model.addAttribute("projeto", service.editalParaEdicao(id, auth.getName()).getProjeto());
-            preparar(model, "Editar edital", "/editais/" + id, "/editais/" + id);
+            preparar(model, "Editar edital", "/projetos/" + projetoIdDe(id, auth) + "/editais/" + id, null);
             return "edital-form";
         }
         try {
             service.editar(id, editalForm, auth.getName());
-            return "redirect:/editais/" + id;
+            return "redirect:" + service.buscar(id, auth.getName()).getEndereco();
         } catch (RegraDeNegocioException e) {
             erros.rejectValue("prazoInscricao", "prazo.passado", e.getMessage());
             model.addAttribute("projeto", service.editalParaEdicao(id, auth.getName()).getProjeto());
-            preparar(model, "Editar edital", "/editais/" + id, "/editais/" + id);
+            preparar(model, "Editar edital", "/projetos/" + projetoIdDe(id, auth) + "/editais/" + id, null);
             return "edital-form";
         }
     }
 
-    @PostMapping("/editais/{id}/acompanhar")
+    @PostMapping({"/editais/{id}/acompanhar", "/projetos/{projetoId}/editais/{id}/acompanhar"})
     public String acompanhar(@PathVariable Long id, @RequestParam(required = false) StatusInscricao status,
                              @RequestParam(required = false) String proximaEtapa,
                              @RequestParam(required = false) String proximaEtapaOutra,
@@ -117,10 +131,10 @@ public class EditalController {
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }
-        return "redirect:/editais/" + id;
+        return "redirect:" + service.buscar(id, auth.getName()).getEndereco();
     }
 
-    @PostMapping("/editais/{id}/excluir")
+    @PostMapping({"/editais/{id}/excluir", "/projetos/{projetoId}/editais/{id}/excluir"})
     public String excluir(@PathVariable Long id, Authentication auth, RedirectAttributes flash) {
         Long projetoId = service.excluir(id, auth.getName());
         flash.addFlashAttribute("msg", "Edital excluído.");
@@ -131,5 +145,16 @@ public class EditalController {
         model.addAttribute("kits", KitsHabilitacao.KITS);
         model.addAttribute("titulo", titulo);
         model.addAttribute("acao", acao);
+    }
+
+    /** O edital tem de ser deste projeto: outro número no endereço dá 404. */
+    private static void doProjeto(Edital edital, Long projetoId) {
+        if (!edital.getProjeto().getId().equals(projetoId)) {
+            throw new br.edu.aesa.sgc.projeto.ProjetoNaoEncontradoException();
+        }
+    }
+
+    private Long projetoIdDe(Long editalId, Authentication auth) {
+        return service.buscar(editalId, auth.getName()).getProjeto().getId();
     }
 }

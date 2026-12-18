@@ -29,7 +29,7 @@ public class EquipeController {
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }
-        return "redirect:/projetos/" + id;
+        return "redirect:/projetos/" + id + "/equipe";
     }
 
     @PostMapping("/projetos/{id}/equipe/{participacaoId}/remover")
@@ -41,7 +41,7 @@ public class EquipeController {
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }
-        return "redirect:/projetos/" + id;
+        return "redirect:/projetos/" + id + "/equipe";
     }
 
     /** Coloca na equipe uma pessoa da agenda particular (sem acesso ao sistema). */
@@ -55,7 +55,7 @@ public class EquipeController {
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }
-        return "redirect:/projetos/" + id;
+        return "redirect:/projetos/" + id + "/equipe";
     }
 
     @PostMapping("/projetos/{id}/integrantes/{integranteId}/remover")
@@ -67,7 +67,7 @@ public class EquipeController {
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }
-        return "redirect:/projetos/" + id;
+        return "redirect:/projetos/" + id + "/equipe";
     }
 
     /** Ordem nova da equipe, mandada pelo script ao arrastar uma linha. */
@@ -84,6 +84,37 @@ public class EquipeController {
         }
     }
 
+    @PostMapping("/projetos/{id}/integrantes/{integranteId}/ficha")
+    public String salvarFicha(@PathVariable Long id, @PathVariable Long integranteId,
+                              @RequestParam(required = false) String miniCurriculo,
+                              @RequestParam(required = false) String linkPortfolio,
+                              @RequestParam(required = false) String voltar,
+                              Authentication auth, RedirectAttributes flash) {
+        try {
+            equipe.definirFicha(id, integranteId, miniCurriculo, linkPortfolio, voltar != null, auth.getName());
+            flash.addFlashAttribute("msg", voltar != null ? "A ficha voltou ao texto da própria pessoa."
+                    : "Ficha técnica salva só neste projeto.");
+        } catch (RegraDeNegocioException e) {
+            flash.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/projetos/" + id + "/ficha-tecnica#pessoa-" + integranteId;
+    }
+
+    /** Cria uma função nova no catálogo e já a dá à pessoa (o "+ Criar" da busca de funções da equipe). */
+    @PostMapping("/projetos/{id}/integrantes/{integranteId}/funcoes/nova")
+    public String criarFuncao(@PathVariable Long id, @PathVariable Long integranteId,
+                              @RequestParam(required = false) String novaFuncao,
+                              @RequestParam(required = false) List<Long> funcoes,
+                              Authentication auth, RedirectAttributes flash) {
+        try {
+            equipe.criarFuncao(id, integranteId, novaFuncao, funcoes, auth.getName());
+            flash.addFlashAttribute("msg", "Função criada e escolhida.");
+        } catch (RegraDeNegocioException e) {
+            flash.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/projetos/" + id + "/equipe";
+    }
+
     @GetMapping("/projetos/{id}/integrantes/{integranteId}/funcoes")
     public String funcoes(@PathVariable Long id, @PathVariable Long integranteId, Authentication auth, Model model,
                           RedirectAttributes flash) {
@@ -92,7 +123,7 @@ public class EquipeController {
             return "integrante-funcoes";
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
-            return "redirect:/projetos/" + id;
+            return "redirect:/projetos/" + id + "/equipe";
         }
     }
 
@@ -106,6 +137,6 @@ public class EquipeController {
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }
-        return "redirect:/projetos/" + id;
+        return "redirect:/projetos/" + id + "/equipe";
     }
 }

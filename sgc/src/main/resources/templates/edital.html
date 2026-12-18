@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: pagina('Edital', 'projetos', ~{::main})}">
+      th:replace="~{fragments/layout :: pagina(${detalhe.edital.nome}, 'projetos', ~{::main})}">
 <body>
 <main>
     <div class="barra">
@@ -12,12 +12,11 @@
             </p>
         </div>
         <div class="acoes">
-            <a class="botao sec" th:if="${gestor}" th:href="@{/editais/{id}/editar(id=${detalhe.edital.id})}">Editar</a>
-            <form th:if="${gestor}" method="post" th:action="@{/editais/{id}/excluir(id=${detalhe.edital.id})}"
-                  onsubmit="return confirm('Excluir este edital?')">
+            <a class="botao sec" th:if="${podeEditar}" th:href="@{${detalhe.edital.endereco + '/editar'}}">Editar</a>
+            <form th:if="${podeEditar}" method="post" th:action="@{${detalhe.edital.endereco + '/excluir'}}"
+                  data-confirmar="Excluir este edital?">
                 <button class="botao perigo" type="submit">Excluir</button>
             </form>
-            <a class="botao sec" th:href="@{/projetos/{id}/editais(id=${detalhe.edital.projeto.id})}">Voltar</a>
         </div>
     </div>
 
@@ -35,7 +34,7 @@
                 em <span class="data" th:text="${#temporals.format(detalhe.edital.proximaData, 'dd/MM/yyyy')}">15/12/2026</span>
             </th:block>
         </p>
-        <form class="linha" method="post" th:if="${gestor}" th:action="@{/editais/{id}/acompanhar(id=${detalhe.edital.id})}">
+        <form class="linha" method="post" th:if="${podeEditar}" th:action="@{${detalhe.edital.endereco + '/acompanhar'}}">
             <div class="campo"><label for="status">Situação</label>
                 <select id="status" name="status">
                     <option th:each="s : ${situacoes}" th:value="${s}" th:text="${s.rotulo}"

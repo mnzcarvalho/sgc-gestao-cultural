@@ -54,6 +54,10 @@ class HistoricoWebTest {
         projeto = projetos.saveAndFlush(projeto);
     }
 
+    private String doProjeto() {
+        return "/projetos/" + projeto.getId() + "/historico";
+    }
+
     private List<String> descricoes() {
         return eventos.findAll().stream().map(Evento::getDescricao).toList();
     }
@@ -69,7 +73,7 @@ class HistoricoWebTest {
         var textos = descricoes();
         assertTrue(textos.contains("Ana criou o projeto"));
         assertTrue(textos.contains("Ana editou as informações do projeto"));
-        assertTrue(textos.contains("Ana adicionou Eva como GERENTE"));
+        assertTrue(textos.contains("Ana adicionou Eva como Gestor"));
     }
 
     @Test
@@ -85,7 +89,7 @@ class HistoricoWebTest {
     void paginaMostraOsEventosDosMeusProjetos() throws Exception {
         historico.registrar(projeto, "ana@teste.com", "fez algo importante", false);
 
-        mvc.perform(get("/historico"))
+        mvc.perform(get(doProjeto()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("Ana fez algo importante")));
     }
@@ -97,7 +101,8 @@ class HistoricoWebTest {
 
         mvc.perform(get("/historico"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.not(Matchers.containsString("segredo do projeto"))));
+                .andExpect(content().string(Matchers.not(Matchers.containsString("Festival"))));
+        mvc.perform(get(doProjeto())).andExpect(status().isNotFound());
     }
 
     @Test
@@ -107,7 +112,7 @@ class HistoricoWebTest {
         historico.registrar(projeto, "carla@teste.com", "enviou documento restrito da Carla", true);
         historico.registrar(projeto, "ana@teste.com", "fez algo publico", false);
 
-        mvc.perform(get("/historico"))
+        mvc.perform(get(doProjeto()))
                 .andExpect(content().string(Matchers.allOf(
                         Matchers.containsString("fez algo publico"),
                         Matchers.containsString("documento restrito da Carla"),
@@ -119,7 +124,7 @@ class HistoricoWebTest {
     void criadorVeEventosRestritosDeTodos() throws Exception {
         historico.registrar(projeto, "carla@teste.com", "enviou documento restrito da Carla", true);
 
-        mvc.perform(get("/historico"))
+        mvc.perform(get(doProjeto()))
                 .andExpect(content().string(Matchers.containsString("documento restrito da Carla")));
     }
 

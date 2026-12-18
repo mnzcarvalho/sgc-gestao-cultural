@@ -6,17 +6,23 @@
     <aside th:replace="~{fragments/entrada :: cartaz}"></aside>
     <div class="lado-form">
         <div class="cartao">
+            <a class="voltar-inicio" th:href="@{/inicio}"><span aria-hidden="true">←</span> Voltar ao início</a>
             <div class="marca-entrada">SISTEMA DE GESTÃO CULTURAL</div>
             <h1>Entrar</h1>
             <p class="apoio">Bom te ver de novo. Seus projetos estão onde você deixou.</p>
             <p class="msg erro-geral" th:if="${param.error}">E-mail ou senha incorretos.</p>
             <p class="msg" th:if="${param.logout}">Você saiu do sistema.</p>
             <p class="msg" th:if="${param.cadastrado}">Conta criada! Entre com seu e-mail e senha.</p>
+            <p class="msg" th:if="${param.confirmado}">E-mail confirmado! Agora é só entrar.</p>
+            <p class="msg erro-geral" th:if="${param.pendente}"><span>Falta confirmar seu e-mail. Abra o link que enviamos
+                ou <a th:href="@{/cadastro/confirme}">peça um novo link</a>.</span></p>
             <form th:action="@{/login}" method="post">
                 <div class="campo"><label for="username">E-mail</label>
                     <input id="username" type="email" name="username" required autofocus autocomplete="username"></div>
                 <div class="campo"><label for="password">Senha</label>
                     <input id="password" type="password" name="password" required autocomplete="current-password"></div>
+                <label class="marcar lembrar"><input type="checkbox" name="lembrar" value="true">
+                    <span>Manter-me conectado</span></label>
                 <button class="botao" type="submit">Entrar</button>
             </form>
             <p class="rodape-form">Ainda não tem conta? <a th:href="@{/cadastro}">Cadastre-se</a>

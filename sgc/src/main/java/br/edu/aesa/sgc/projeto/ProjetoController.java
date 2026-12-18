@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class ProjetoController {
@@ -26,10 +27,28 @@ public class ProjetoController {
     /** Lista só os projetos em que a pessoa logada participa. */
     @GetMapping("/projetos")
     public String lista(Authentication auth, Model model) {
-        var lista = service.listarDoUsuario(auth.getName());
+        var lista = service.listarAtivos(auth.getName());
         model.addAttribute("projetos", lista);
+        model.addAttribute("arquivados", service.listarArquivados(auth.getName()));
         model.addAttribute("progressos", tarefas.progressos(lista.stream().map(Projeto::getId).toList()));
+        model.addAttribute("criei", service.criadosPor(auth.getName()));
         return "projetos";
+    }
+
+    @PostMapping("/projetos/{id}/arquivar")
+    public String arquivar(@PathVariable Long id, Authentication auth,
+                           org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
+        service.arquivar(id, auth.getName());
+        flash.addFlashAttribute("msg", "Projeto arquivado só para você: ele saiu da sua lista, da sua Home e dos seus alertas. Para o resto da equipe nada muda.");
+        return "redirect:/projetos#arquivados";
+    }
+
+    @PostMapping("/projetos/{id}/desarquivar")
+    public String desarquivar(@PathVariable Long id, @RequestParam(required = false) String voltar, Authentication auth,
+                              org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
+        service.desarquivar(id, auth.getName());
+        flash.addFlashAttribute("msg", "Projeto desarquivado. Ele voltou para a lista de projetos.");
+        return "lista".equals(voltar) ? "redirect:/projetos" : "redirect:/projetos/" + id;
     }
 
     @GetMapping("/projetos/novo")
@@ -67,7 +86,19 @@ public class ProjetoController {
         model.addAttribute("podeEditar", painel.podeEditar());
         model.addAttribute("gestor", painel.gestor());
         model.addAttribute("progresso", tarefas.progressos(java.util.List.of(id)).get(id));
+        model.addAttribute("arquivadoEm", service.arquivadoPara(id, auth.getName()).orElse(null));
         return "projeto";
+    }
+
+    /** Aba Equipe: a tabela com papéis e funções, colocar perfis e convidar. */
+    @GetMapping("/projetos/{id}/equipe")
+    public String equipe(@PathVariable Long id, Authentication auth, Model model) {
+        EquipeService.Painel painel = equipe.painel(id, auth.getName());
+        model.addAttribute("projeto", painel.projeto());
+        model.addAttribute("equipe", painel);
+        model.addAttribute("podeEditar", painel.podeEditar());
+        model.addAttribute("gestor", painel.gestor());
+        return "equipe";
     }
 
     /** Ficha técnica para editais: equipe na ordem escolhida, com funções e mini currículo. */
@@ -84,7 +115,7 @@ public class ProjetoController {
     public String editar(@PathVariable Long id, Authentication auth, Model model) {
         Projeto projeto = service.buscar(id, auth.getName());
         if (!service.podeEditar(projeto, auth.getName())) {
-            throw new SemPermissaoException("Só o criador do projeto pode editá-lo.");
+            throw new SemPermissaoException("Só o proprietário do projeto pode editá-lo.");
         }
         model.addAttribute("projetoForm", ProjetoForm.de(projeto));
         model.addAttribute("acao", "/projetos/" + id);

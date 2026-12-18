@@ -12,10 +12,12 @@ public class ContaService {
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder encoder;
+    private final LoginLembradoRepository loginsLembrados;
 
-    public ContaService(UsuarioRepository usuarios, PasswordEncoder encoder) {
+    public ContaService(UsuarioRepository usuarios, PasswordEncoder encoder, LoginLembradoRepository loginsLembrados) {
         this.usuarios = usuarios;
         this.encoder = encoder;
+        this.loginsLembrados = loginsLembrados;
     }
 
     @Transactional(readOnly = true)
@@ -59,5 +61,7 @@ public class ContaService {
             throw new RegraDeNegocioException("A confirmação não é igual à nova senha.");
         }
         usuario.alterarSenhaHash(encoder.encode(novaSenha));
+        // quem trocou a senha por desconfiar de alguém: os navegadores com "Manter-me conectado" precisam entrar de novo
+        loginsLembrados.apagarDoEmail(usuario.getEmail());
     }
 }

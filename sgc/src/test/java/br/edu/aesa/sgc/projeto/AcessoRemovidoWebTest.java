@@ -95,7 +95,7 @@ class AcessoRemovidoWebTest {
     void linhaDaEquipeMostraAcessoRemovido() throws Exception {
         removerPapelDaCarla();
 
-        mvc.perform(get("/projetos/" + projeto.getId()))
+        mvc.perform(get("/projetos/" + projeto.getId() + "/equipe"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("acesso removido")));
     }

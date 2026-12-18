@@ -23,4 +23,16 @@ public interface EventoRepository extends JpaRepository<Evento, Long> {
             """)
     List<Evento> visiveis(Collection<Long> projetoIds, Collection<Long> projetosDeGestor, Long usuarioId,
                           Visibilidade todos, Visibilidade gestores, Pageable limite);
+
+    /** Os eventos de um projeto que a pessoa pode ver (mesma regra de cima, para um projeto só). */
+    @Query("""
+            select e from Evento e join fetch e.autor
+            where e.projeto.id = :projetoId
+              and (e.autor.id = :usuarioId
+                   or e.visibilidade = :todos
+                   or (:gestor = true and e.visibilidade = :gestores))
+            order by e.quando desc, e.id desc
+            """)
+    List<Evento> visiveisDoProjeto(Long projetoId, boolean gestor, Long usuarioId,
+                                   Visibilidade todos, Visibilidade gestores, Pageable limite);
 }

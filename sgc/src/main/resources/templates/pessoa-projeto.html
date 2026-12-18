@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!--/* Pessoa da equipe dentro de um projeto (com login ou perfil da agenda): só o criador e os gerentes abrem. */-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(${p.integrante.nome}, 'projetos', ~{::main})}">
+<body>
+<main th:with="i=${p.integrante}, u=${p.usuario}">
+    <div class="barra">
+        <div class="pessoa-topo">
+            <img class="avatar-grande" th:if="${u != null and u.fotoUrl != null}" th:src="@{${u.fotoUrl}}" alt="" width="64" height="64">
+            <span class="avatar-grande" aria-hidden="true" th:unless="${u != null and u.fotoUrl != null}"
+                  th:text="${#strings.toUpperCase(#strings.substring(i.nome, 0, 1))}">A</span>
+            <div>
+                <h1 th:text="${i.nome}">Nome da pessoa</h1>
+                <p class="subtitulo">
+                    <span th:each="papel : ${#strings.arraySplit(p.papeis, ', ')}" class="selo"
+                          th:classappend="${#strings.toLowerCase(papel)}" th:text="${T(br.edu.aesa.sgc.projeto.Papel).rotuloDe(papel)}">PAPEL</span>
+                    <span th:if="${#strings.isEmpty(p.papeis)}" class="selo leve" th:text="${u == null} ? 'perfil · sem acesso ao sistema' : 'sem acesso ao projeto'">sem acesso</span>
+                    <span th:text="'na equipe de ' + ${p.projeto.nome}">na equipe</span>
+                </p>
+            </div>
+        </div>
+        <div class="acoes">
+            <a class="botao sec" th:if="${u != null}" th:href="@{/chat/pessoas/{id}(id=${u.id})}">Conversar</a>
+            <a class="botao sec" th:if="${u == null}" th:href="@{/pessoas/perfil/{id}(id=${i.contato.id})}">Abrir perfil completo →</a>
+        </div>
+    </div>
+
+    <ul class="dados-pessoa">
+        <li th:if="${i.email != null}"><span class="rotulo">E-mail</span> <a th:href="'mailto:' + ${i.email}" th:text="${i.email}">email</a></li>
+        <li th:if="${i.telefone != null}"><span class="rotulo">Telefone</span> <span th:text="${i.telefone}">telefone</span></li>
+        <li><span class="rotulo">Funções</span>
+            <span class="selo" th:each="f : ${i.funcoes}" th:text="${f.nome}">Função</span>
+            <span class="suave" th:if="${#sets.isEmpty(i.funcoes)}">nenhuma ainda</span></li>
+        <li th:if="${i.linkPortfolio != null}"><span class="rotulo">Portfólio</span>
+            <a th:href="${i.linkPortfolio}" target="_blank" rel="noopener noreferrer" th:text="${i.linkPortfolio}">link</a></li>
+    </ul>
+    <div class="cartao" th:if="${i.miniCurriculo != null}">
+        <span class="rotulo-mono">Mini currículo</span>
+        <p class="descricao" th:text="${i.miniCurriculo}">Currículo</p>
+    </div>
+
+    <!-- Documentos neste projeto -->
+    <section id="documentos" class="docs-pessoa">
+        <h2><span class="indice" aria-hidden="true">01</span>Documentos neste projeto</h2>
+        <p class="ajuda">Só o proprietário e os gestores veem e enviam documentos das pessoas da equipe.</p>
+        <p class="vazio" th:if="${p.documentos == null}">Nenhum documento.</p>
+        <th:block th:if="${p.documentos != null}">
+            <th:block th:replace="~{fragments/docs-pessoa :: lista(${ {p.documentos} }, 'retorno', ${u != null ? '/projetos/' + p.projeto.id + '/pessoas/' + u.id + '#documentos' : '/projetos/' + p.projeto.id + '/perfis/' + i.contato.id + '#documentos'})}"></th:block>
+        </th:block>
+    </section>
+
+    <!-- Outros projetos juntos -->
+    <section>
+        <h2><span class="indice" aria-hidden="true">02</span>Outros projetos com você</h2>
+        <p class="vazio" th:if="${#lists.isEmpty(p.outrosAtuais) and #lists.isEmpty(p.anteriores)}">Só este projeto.</p>
+        <ul class="lista-projetos-pessoa" th:unless="${#lists.isEmpty(p.outrosAtuais) and #lists.isEmpty(p.anteriores)}">
+            <li th:each="o : ${p.outrosAtuais}">
+                <a th:href="@{/projetos/{id}(id=${o.projetoId})}" th:text="${o.projetoNome}">Projeto</a>
+                <span class="suave" th:text="${o.papel}">papel</span>
+            </li>
+            <li th:each="o : ${p.anteriores}">
+                <a th:href="@{/projetos/{id}(id=${o.projetoId})}" th:text="${o.projetoNome}">Projeto</a>
+                <span class="selo" th:classappend="${o.motivo.name() == 'CONCLUIDO'} ? 'ok'" th:text="${o.motivo.rotulo}">Concluído</span>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

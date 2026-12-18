@@ -4,8 +4,9 @@
 <body>
 <main>
     <h1 th:text="${titulo}">Pessoa</h1>
-    <p class="subtitulo">Esta pessoa fica só na sua agenda. Ela não tem acesso ao sistema, e ninguém além de você a vê.</p>
+    <p class="subtitulo">Este perfil é só seu: a pessoa não tem acesso ao sistema, e ninguém além de você a vê.</p>
     <form class="cartao" th:action="@{${acao}}" th:object="${contatoForm}" method="post">
+        <input type="hidden" name="retorno" th:if="${retornoPara != null}" th:value="${retornoPara}">
         <div class="campo"><label for="nome">Nome</label>
             <input id="nome" type="text" th:field="*{nome}" maxlength="120">
             <span class="erro" th:errors="*{nome}"></span></div>
@@ -28,69 +29,13 @@
             <span class="erro" th:errors="*{linkPortfolio}"></span></div>
         <div class="acoes">
             <button class="botao" type="submit">Salvar</button>
-            <a class="botao sec" th:href="@{/pessoas}">Cancelar</a>
+            <a class="botao sec" th:href="${retornoPara != null} ? @{${retornoPara}} : (${contatoId != null} ? @{/pessoas/perfil/{id}(id=${contatoId})} : @{/pessoas})">Cancelar</a>
         </div>
     </form>
 
-    <!-- Só ao editar: todos os documentos desta pessoa, projeto a projeto -->
-    <section id="documentos" th:if="${documentos != null}" class="docs-pessoa">
-        <h2><span class="indice" aria-hidden="true">02</span>Documentos</h2>
-        <p class="vazio" th:if="${#lists.isEmpty(documentos)}">
-            Esta pessoa ainda não está em nenhum projeto. Coloque-a na equipe de um projeto para enviar os documentos dela.
-        </p>
-        <div class="cartao docs-projeto" th:each="g : ${documentos}">
-            <div class="secao-titulo">
-                <h3 class="mt-0"><a th:href="@{/projetos/{id}(id=${g.projeto.id})}" th:text="${g.projeto.nome}">Projeto</a></h3>
-                <span class="suave" th:text="${#lists.size(g.itens)} == 1 ? '1 documento' : ${#lists.size(g.itens)} + ' documentos'">0 documentos</span>
-            </div>
-
-            <ul class="lista-docs" th:unless="${#lists.isEmpty(g.itens)}">
-                <li th:each="i : ${g.itens}">
-                    <div class="doc-cabeca">
-                        <a th:href="@{/documentos/{id}/arquivo(id=${i.documento.id})}" th:text="${i.documento.nomeOriginal}">rg.pdf</a>
-                        <span class="selo" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Em dia</span>
-                        <span class="data" th:text="'enviado em ' + ${#temporals.format(i.documento.enviadoEm, 'dd/MM/yyyy')}">enviado</span>
-                    </div>
-                    <div class="doc-edicao">
-                        <form class="linha" method="post" th:action="@{/documentos/{id}(id=${i.documento.id})}">
-                            <input type="hidden" name="contato" th:value="${contatoId}">
-                            <div class="campo"><label th:for="${'cat-' + i.documento.id}">Categoria</label>
-                                <select th:id="${'cat-' + i.documento.id}" name="categoriaId" required>
-                                    <option th:each="c : ${g.categorias}" th:value="${c.id}" th:text="${c.nome}"
-                                            th:selected="${c.id == i.documento.categoria.id}">RG</option>
-                                </select></div>
-                            <div class="campo"><label th:for="${'val-' + i.documento.id}">Validade</label>
-                                <input th:id="${'val-' + i.documento.id}" type="date" name="validade" th:value="${i.documento.validade}"></div>
-                            <button class="botao sec pequeno" type="submit">Salvar</button>
-                        </form>
-                        <form method="post" th:action="@{/documentos/{id}/excluir(id=${i.documento.id})}"
-                              onsubmit="return confirm('Excluir este documento? O arquivo é apagado.')">
-                            <input type="hidden" name="contato" th:value="${contatoId}">
-                            <button class="botao perigo pequeno" type="submit">Excluir</button>
-                        </form>
-                    </div>
-                </li>
-            </ul>
-
-            <details class="enviar-doc" th:open="${#lists.isEmpty(g.itens)}">
-                <summary>+ Enviar documento neste projeto</summary>
-                <form class="linha" method="post" enctype="multipart/form-data"
-                      th:action="@{/projetos/{id}/documentos(id=${g.projeto.id})}">
-                    <input type="hidden" name="donoId" th:value="${g.integrante.id}">
-                    <input type="hidden" name="contato" th:value="${contatoId}">
-                    <div class="campo"><label th:for="${'nova-cat-' + g.projeto.id}">Categoria</label>
-                        <select th:id="${'nova-cat-' + g.projeto.id}" name="categoriaId" required>
-                            <option th:each="c : ${g.categorias}" th:value="${c.id}" th:text="${c.nome}">RG</option>
-                        </select></div>
-                    <div class="campo"><label th:for="${'nova-val-' + g.projeto.id}">Validade (opcional)</label>
-                        <input th:id="${'nova-val-' + g.projeto.id}" type="date" name="validade"></div>
-                    <div class="campo"><label th:for="${'arq-' + g.projeto.id}">Arquivo (até 10 MB)</label>
-                        <input th:id="${'arq-' + g.projeto.id}" type="file" name="arquivo" required></div>
-                    <button class="botao" type="submit">Enviar</button>
-                </form>
-            </details>
-        </div>
-    </section>
+    <!-- Só ao editar: os documentos e projetos ficam na página da pessoa -->
+    <p class="ajuda mt-4" th:if="${contatoId != null}">Documentos e projetos desta pessoa ficam no
+        <a th:href="@{/pessoas/perfil/{id}(id=${contatoId})}">perfil dela</a>.</p>
 </main>
 </body>
 </html>

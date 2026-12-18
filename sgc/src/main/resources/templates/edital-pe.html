@@ -60,7 +60,7 @@
     <p class="ajuda">Cria o edital no projeto com nome, órgão, prazo e link já preenchidos. Lá você lista os documentos exigidos e
         o sistema confere o que a equipe já enviou.</p>
     <p class="vazio" th:if="${#lists.isEmpty(d.projetosGestor)}">
-        Você não é criador nem gerente de nenhum projeto. <a th:href="@{/projetos/novo}">Criar um projeto</a>.
+        Você não é proprietário nem gestor de nenhum projeto. <a th:href="@{/projetos/novo}">Criar um projeto</a>.
     </p>
     <form class="cartao linha" method="post" th:action="@{/editais-pe/{id}/projeto(id=${e.id})}"
           th:unless="${#lists.isEmpty(d.projetosGestor)}">

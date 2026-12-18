@@ -12,14 +12,13 @@
         </div>
         <div class="acoes">
             <a class="botao" th:if="${lista.gestor}" th:href="@{/projetos/{id}/editais/novo(id=${lista.projeto.id})}">Novo edital</a>
-            <a class="botao sec" th:href="@{/projetos/{id}(id=${lista.projeto.id})}">Voltar ao projeto</a>
         </div>
     </div>
 
     <p class="vazio" th:if="${#lists.isEmpty(lista.itens)}">Nenhum edital cadastrado neste projeto.</p>
     <div class="grade">
         <div class="cartao" th:each="i : ${lista.itens}">
-            <h3><a th:href="@{/editais/{id}(id=${i.edital.id})}" th:text="${i.edital.nome}">Edital</a></h3>
+            <h3><a th:href="@{${i.edital.endereco}}" th:text="${i.edital.nome}">Edital</a></h3>
             <div class="suave" th:if="${i.edital.orgao != null}" th:text="${i.edital.orgao}">Órgão</div>
             <p class="prazo-destaque">
                 Inscrições até <strong th:text="${#temporals.format(i.edital.prazoInscricao, 'dd/MM/yyyy')}">01/01/2027</strong>

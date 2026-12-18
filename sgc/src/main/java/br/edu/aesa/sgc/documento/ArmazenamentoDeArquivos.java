@@ -63,6 +63,21 @@ public class ArmazenamentoDeArquivos {
         return nome;
     }
 
+    /** Copia um arquivo já guardado para um nome novo (cada documento tem o seu, e apagar um não apaga o outro). */
+    public String copiar(String nomeArmazenado) {
+        Path origem = pasta.resolve(nomeArmazenado).normalize();
+        if (!origem.startsWith(pasta) || !Files.isReadable(origem)) {
+            throw new RegraDeNegocioException("O arquivo não está mais disponível.");
+        }
+        String nome = UUID.randomUUID() + "." + extensaoDe(nomeArmazenado);
+        try {
+            Files.copy(origem, pasta.resolve(nome));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Não foi possível copiar o arquivo.", e);
+        }
+        return nome;
+    }
+
     public Resource abrir(String nomeArmazenado) {
         Path arquivo = pasta.resolve(nomeArmazenado).normalize();
         if (!arquivo.startsWith(pasta) || !Files.isReadable(arquivo)) {

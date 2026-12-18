@@ -24,7 +24,7 @@ public class HomeController {
 
     @GetMapping("/")
     public String home(Authentication auth, Model model) {
-        var lista = projetos.listarDoUsuario(auth.getName());
+        var lista = projetos.listarAtivos(auth.getName());
         model.addAttribute("projetos", lista);
         model.addAttribute("progressos", tarefas.progressos(lista.stream().map(Projeto::getId).toList()));
         model.addAttribute("alertas", alertas.alertasDe(auth.getName()));

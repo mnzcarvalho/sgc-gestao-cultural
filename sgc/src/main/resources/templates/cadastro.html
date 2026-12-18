@@ -15,13 +15,19 @@
                     <span class="erro" th:errors="*{nome}"></span></div>
                 <div class="campo"><label for="email">E-mail</label>
                     <input id="email" type="email" th:field="*{email}" autocomplete="email">
-                    <span class="erro" th:errors="*{email}"></span></div>
+                    <span class="erro" th:errors="*{email}"></span>
+                    <button th:if="${reenviarPara != null}" class="link-texto" type="submit"
+                            form="form-reenviar">Reenviar link</button></div>
                 <div class="campo"><label for="senha">Senha</label>
                     <input id="senha" type="password" name="senha" autocomplete="new-password">
                     <span class="erro" th:errors="*{senha}"></span></div>
                 <button class="botao" type="submit">Cadastrar</button>
             </form>
             <p class="rodape-form">Já tem conta? <a th:href="@{/login}">Entrar</a></p>
+            <!--/* Fora do formulário de cadastro: o botão de reenvio aponta para cá pelo atributo form */-->
+            <form id="form-reenviar" th:if="${reenviarPara != null}" th:action="@{/cadastro/reenviar}" method="post" hidden>
+                <input type="hidden" name="email" th:value="${reenviarPara}">
+            </form>
         </div>
     </div>
 </div>

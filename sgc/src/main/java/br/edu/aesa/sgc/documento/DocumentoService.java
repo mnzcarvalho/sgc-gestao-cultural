@@ -36,10 +36,52 @@ public class DocumentoService {
     public record Item(Documento documento, SituacaoPrazo situacao) { }
 
     public record Painel(Projeto projeto, List<Item> itens, boolean gestor, List<Integrante> pessoas,
-                         List<Opcao> categorias, Long meuIntegranteId) { }
+                         List<Opcao> categorias, Long meuIntegranteId) {
+
+        /**
+         * Os documentos de cada pessoa juntos (pessoas em ordem alfabética, categorias em ordem alfabética).
+         * Mais de um documento da mesma categoria = versões: o enviado por último é o atual, os outros ficam como anteriores.
+         */
+        public List<Grupo> porPessoa() {
+            Map<Long, Map<Long, List<Item>>> porDono = new java.util.LinkedHashMap<>();
+            itens.stream()
+                    .sorted(java.util.Comparator.comparing((Item i) -> i.documento().getDono().getNome(), String.CASE_INSENSITIVE_ORDER)
+                            .thenComparing(i -> i.documento().getTipo(), String.CASE_INSENSITIVE_ORDER)
+                            .thenComparing((Item i) -> i.documento().getEnviadoEm(), java.util.Comparator.reverseOrder())
+                            .thenComparing((Item i) -> i.documento().getId(), java.util.Comparator.reverseOrder()))
+                    .forEach(i -> porDono.computeIfAbsent(i.documento().getDono().getId(), k -> new java.util.LinkedHashMap<>())
+                            .computeIfAbsent(i.documento().getCategoria().getId(), k -> new java.util.ArrayList<>()).add(i));
+            return porDono.values().stream().map(categorias -> {
+                List<Linha> linhas = categorias.values().stream()
+                        .map(versoes -> new Linha(versoes.get(0), versoes.subList(1, versoes.size()))).toList();
+                return new Grupo(linhas.get(0).atual().documento().getDono(), linhas);
+            }).toList();
+        }
+
+        /** Só a versão atual de cada documento conta: um vencido já renovado não é pendência. */
+        public long quantos(SituacaoPrazo situacao) {
+            return atuais().stream().filter(i -> i.situacao() == situacao).count();
+        }
+
+        public List<Item> atuais() {
+            return porPessoa().stream().flatMap(g -> g.linhas().stream()).map(Linha::atual).toList();
+        }
+
+        public long anteriores() {
+            return itens.size() - atuais().size();
+        }
+    }
+
+    /** Uma pessoa e os documentos dela no projeto, um por categoria (com as versões anteriores). */
+    public record Grupo(Integrante pessoa, List<Linha> linhas) { }
+
+    /** A versão atual de um documento e as que ela substituiu (da mais nova para a mais antiga). */
+    public record Linha(Item atual, List<Item> anteriores) { }
 
     /** Documentos de uma pessoa da agenda em um dos projetos, com as categorias que valem lá. */
-    public record DaPessoa(Projeto projeto, Integrante integrante, List<Item> itens, List<Opcao> categorias) { }
+    /** Documentos de uma pessoa em um projeto. podeEnviar: quem está vendo pode mandar arquivos em nome dela. */
+    public record DaPessoa(Projeto projeto, Integrante integrante, List<Item> itens, List<Opcao> categorias,
+                           boolean podeEnviar) { }
 
     private static final Map<String, String> TIPOS = Map.of(
             "pdf", "application/pdf", "png", "image/png", "jpg", "image/jpeg", "jpeg", "image/jpeg",
@@ -111,8 +153,29 @@ public class DocumentoService {
                             .map(d -> new Item(d, SituacaoPrazo.de(d.getValidade(), hoje)))
                             .toList();
                     return java.util.stream.Stream.of(new DaPessoa(projeto, i, itens,
-                            catalogo.disponiveisNoProjeto(TipoOpcao.CATEGORIA_DOC, projeto, eu.getId())));
+                            catalogo.disponiveisNoProjeto(TipoOpcao.CATEGORIA_DOC, projeto, eu.getId()), true));
                 })
+                .sorted(java.util.Comparator.comparing((DaPessoa g) -> g.projeto().getNome(), String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /**
+     * Documentos de uma pessoa com login, nos projetos em que quem está vendo é criador ou gerente
+     * (só gestores enxergam e mandam documentos dos outros). Projetos em que a pessoa perdeu o acesso continuam
+     * aparecendo enquanto ela estiver na equipe, para os documentos dela não sumirem da vista.
+     */
+    @Transactional(readOnly = true)
+    public List<DaPessoa> daPessoaComLogin(Long usuarioId, String emailLogado) {
+        Usuario eu = eu(emailLogado);
+        LocalDate hoje = LocalDate.now(relogio);
+        return projetos.listarDoUsuario(emailLogado).stream()
+                .filter(p -> p.ehGestor(eu.getId()))
+                .flatMap(p -> p.integranteDoUsuario(usuarioId).stream()
+                        .map(i -> new DaPessoa(p, i,
+                                documentos.findByDonoIdOrderByEnviadoEmDesc(i.getId()).stream()
+                                        .map(d -> new Item(d, SituacaoPrazo.de(d.getValidade(), hoje)))
+                                        .toList(),
+                                catalogo.disponiveisNoProjeto(TipoOpcao.CATEGORIA_DOC, p, eu.getId()), true)))
                 .sorted(java.util.Comparator.comparing((DaPessoa g) -> g.projeto().getNome(), String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
@@ -130,6 +193,9 @@ public class DocumentoService {
         if (dono.getContato() != null) {
             if (!dono.ehContatoDe(eu.getId())) {
                 throw new RegraDeNegocioException("A pessoa escolhida não faz parte deste projeto.");
+            }
+            if (!gestor) {
+                throw new SemPermissaoException("Você só pode enviar documentos em seu próprio nome.");
             }
         } else if (!dono.ehUsuario(eu.getId()) && !gestor) {
             throw new SemPermissaoException("Você só pode enviar documentos em seu próprio nome.");
@@ -160,6 +226,19 @@ public class DocumentoService {
         return doc;
     }
 
+    /**
+     * Quem pode alterar ou excluir: o próprio dono (se tem conta) ou um gestor (criador/gerente).
+     * O colaborador só mexe nos próprios documentos.
+     */
+    private Documento alteravel(Long documentoId, String emailLogado) {
+        Documento doc = buscar(documentoId, emailLogado);
+        Long eu = eu(emailLogado).getId();
+        if (!doc.getDono().ehUsuario(eu) && !doc.getProjeto().ehGestor(eu)) {
+            throw new SemPermissaoException("Você só pode alterar os seus próprios documentos.");
+        }
+        return doc;
+    }
+
     @Transactional(readOnly = true)
     public List<Opcao> categoriasPara(Documento documento, String emailLogado) {
         Projeto projeto = projetos.buscar(documento.getProjeto().getId(), emailLogado);
@@ -167,7 +246,7 @@ public class DocumentoService {
     }
 
     public void editar(Long documentoId, Long categoriaId, LocalDate validade, String emailLogado) {
-        Documento doc = buscar(documentoId, emailLogado);
+        Documento doc = alteravel(documentoId, emailLogado);
         Projeto projeto = projetos.buscar(doc.getProjeto().getId(), emailLogado);
         Opcao categoria = categoria(projeto, eu(emailLogado), categoriaId);
         doc.alterar(categoria, validade);
@@ -175,8 +254,32 @@ public class DocumentoService {
                 "alterou o documento \"" + categoria.getNome() + "\" de " + doc.getDono().getNome(), visibilidadeDe(doc.getDono()));
     }
 
+    /**
+     * Envia um arquivo novo para um documento: vira a versão atual (mesma pessoa, mesma categoria) e o arquivo
+     * de antes fica guardado como versão anterior, visível na tabela de documentos do projeto.
+     */
+    public Documento novaVersao(Long documentoId, Long categoriaId, LocalDate validade, MultipartFile arquivo,
+                                String emailLogado) {
+        Documento antigo = alteravel(documentoId, emailLogado);
+        Projeto projeto = projetos.buscar(antigo.getProjeto().getId(), emailLogado);
+        Opcao categoria = categoria(projeto, eu(emailLogado), categoriaId);
+        antigo.alterar(categoria, antigo.getValidade());   // continua sendo versão do mesmo documento
+        String nomeArmazenado = armazenamento.guardar(arquivo);
+        Documento novo;
+        try {
+            novo = documentos.save(new Documento(projeto, antigo.getDono(), categoria, nomeOriginal(arquivo), nomeArmazenado,
+                    tipoPorExtensao(nomeArmazenado), arquivo.getSize(), validade, LocalDateTime.now(relogio)));
+        } catch (RuntimeException e) {
+            armazenamento.apagar(nomeArmazenado);
+            throw e;
+        }
+        historico.registrar(projeto, emailLogado, "enviou uma nova versão do documento \"" + categoria.getNome() + "\" de "
+                + antigo.getDono().getNome() + " (a anterior ficou guardada)", visibilidadeDe(antigo.getDono()));
+        return novo;
+    }
+
     public void excluir(Long documentoId, String emailLogado) {
-        Documento doc = buscar(documentoId, emailLogado);
+        Documento doc = alteravel(documentoId, emailLogado);
         historico.registrar(doc.getProjeto(), emailLogado,
                 "excluiu o documento \"" + doc.getTipo() + "\" de " + doc.getDono().getNome(), visibilidadeDe(doc.getDono()));
         documentos.delete(doc);
@@ -222,7 +325,7 @@ public class DocumentoService {
         return TIPOS.getOrDefault(ext, "application/octet-stream");
     }
 
-    private static String nomeOriginal(MultipartFile arquivo) {
+    static String nomeOriginal(MultipartFile arquivo) {
         String nome = arquivo.getOriginalFilename();
         if (nome == null || nome.isBlank()) {
             return "arquivo";

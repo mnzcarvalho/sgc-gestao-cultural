@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -80,19 +81,11 @@ class DuplicacaoBordasWebTest {
 
     @Test
     @WithMockUser("bruno@teste.com")
-    void criadorEGerenteDoOriginalDuplicadoPorOutroGerenteViraUmUnicoGerente() throws Exception {
+    void outroGerenteNaoDuplica() throws Exception {
         mvc.perform(post("/projetos/" + original.getId() + "/duplicar").with(csrf())
                         .param("nome", "Cópia").param("copiarEquipe", "true"))
-                .andExpect(status().is3xxRedirection());
-
-        Projeto copia = comEquipe(copiaDe(bruno), bruno);
-        assertTrue(copia.temPapel(ana.getId(), Papel.GERENTE));
-        assertFalse(copia.temPapel(ana.getId(), Papel.CRIADOR));
-        long papeisDaAna = copia.getParticipacoes().stream().filter(p -> p.getUsuario().getId().equals(ana.getId())).count();
-        assertEquals(1, papeisDaAna);
-        assertTrue(copia.temPapel(bruno.getId(), Papel.CRIADOR));
-        assertEquals(2, copia.getParticipacoes().size());
-        assertEquals(2, copia.getIntegrantes().size());
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/projetos/" + original.getId() + "/duplicar")).andExpect(status().isForbidden());
     }
 
     @Test

@@ -11,6 +11,11 @@ import java.util.Optional;
 
 public interface EditalRepository extends JpaRepository<Edital, Long> {
 
+    /** Id, projeto e nome de todos os editais: base dos endereços com nome. */
+    @Query("select e.id, e.projeto.id, e.nome from Edital e")
+    List<Object[]> idsProjetosENomes();
+
+
     @EntityGraph(attributePaths = {"projeto", "documentosExigidos"})
     List<Edital> findByProjetoIdOrderByPrazoInscricaoAsc(Long projetoId);
 

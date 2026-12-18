@@ -19,7 +19,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Na página de editar uma pessoa da agenda aparecem, e se editam, todos os documentos dela. */
+/** Na página da pessoa da agenda aparecem, e se editam, todos os documentos dela. */
 class DocumentosDaPessoaWebTest extends BaseAgenda {
 
     @Test
@@ -36,13 +36,13 @@ class DocumentosDaPessoaWebTest extends BaseAgenda {
         documentoDe(outro, naMostra, rg, "contrato-ze.pdf");
         limparCache();
 
-        mvc.perform(get("/contatos/" + ze.getId() + "/editar"))
+        mvc.perform(get("/pessoas/perfil/" + ze.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("rg-ze.pdf")))
                 .andExpect(content().string(containsString("contrato-ze.pdf")))
                 .andExpect(content().string(containsString("Festival")))
                 .andExpect(content().string(containsString("Mostra")))
-                .andExpect(content().string(containsString("Enviar documento neste projeto")));
+                .andExpect(content().string(containsString("Enviados direto neste projeto")));
     }
 
     @Test
@@ -56,13 +56,13 @@ class DocumentosDaPessoaWebTest extends BaseAgenda {
 
         mvc.perform(post("/documentos/" + doc.getId()).with(csrf()).param("contato", ze.getId().toString())
                         .param("categoriaId", cv.getId().toString()).param("validade", "2027-01-31"))
-                .andExpect(redirectedUrl("/contatos/" + ze.getId() + "/editar#documentos"));
+                .andExpect(redirectedUrl("/pessoas/perfil/" + ze.getId() + "#projetos"));
         Documento editado = documentos.findById(doc.getId()).orElseThrow();
         assertEquals("Currículo", editado.getTipo());
         assertEquals(LocalDate.of(2027, 1, 31), editado.getValidade());
 
         mvc.perform(post("/documentos/" + doc.getId() + "/excluir").with(csrf()).param("contato", ze.getId().toString()))
-                .andExpect(redirectedUrl("/contatos/" + ze.getId() + "/editar#documentos"));
+                .andExpect(redirectedUrl("/pessoas/perfil/" + ze.getId() + "#projetos"));
         assertTrue(documentos.findById(doc.getId()).isEmpty());
     }
 
@@ -77,7 +77,7 @@ class DocumentosDaPessoaWebTest extends BaseAgenda {
                         .file(new MockMultipartFile("arquivo", "rg.pdf", "application/pdf", "%PDF-1.4".getBytes()))
                         .param("donoId", i.getId().toString()).param("categoriaId", rg.getId().toString())
                         .param("contato", ze.getId().toString()).with(csrf()))
-                .andExpect(redirectedUrl("/contatos/" + ze.getId() + "/editar#documentos"))
+                .andExpect(redirectedUrl("/pessoas/perfil/" + ze.getId() + "#projetos"))
                 .andExpect(flash().attributeExists("msg"));
         assertEquals(1, documentos.countByDonoContatoId(ze.getId()));
     }
@@ -86,7 +86,7 @@ class DocumentosDaPessoaWebTest extends BaseAgenda {
     @WithMockUser("ana@teste.com")
     void foraDeProjetoAvisaQuePrecisaEntrarNaEquipe() throws Exception {
         Contato ze = contato(ana, "Zé");
-        mvc.perform(get("/contatos/" + ze.getId() + "/editar"))
+        mvc.perform(get("/pessoas/perfil/" + ze.getId()))
                 .andExpect(content().string(containsString("ainda não está em nenhum projeto")));
         mvc.perform(get("/contatos/novo"))
                 .andExpect(content().string(not(containsString("ainda não está em nenhum projeto"))));
@@ -97,5 +97,6 @@ class DocumentosDaPessoaWebTest extends BaseAgenda {
     void contatoDeOutraPessoaNaoAbre() throws Exception {
         Contato ze = contato(ana, "Zé");
         mvc.perform(get("/contatos/" + ze.getId() + "/editar")).andExpect(status().isNotFound());
+        mvc.perform(get("/pessoas/perfil/" + ze.getId())).andExpect(status().isNotFound());
     }
 }

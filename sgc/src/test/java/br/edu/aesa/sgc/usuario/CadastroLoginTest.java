@@ -42,7 +42,7 @@ class CadastroLoginTest {
         mvc.perform(post("/cadastro").with(csrf())
                         .param("nome", "Maria").param("email", "Maria@Teste.com").param("senha", "segredo123"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login?cadastrado"));
+                .andExpect(redirectedUrl("/cadastro/confirme"));
 
         var salvo = usuarios.findByEmail("maria@teste.com").orElseThrow();
         assertNotEquals("segredo123", salvo.getSenhaHash());

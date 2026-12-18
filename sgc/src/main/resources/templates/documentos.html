@@ -11,16 +11,16 @@
                 <span th:unless="${painel.gestor}"> · você vê apenas os seus documentos</span>
             </p>
         </div>
-        <a class="botao sec" th:href="@{/projetos/{id}(id=${painel.projeto.id})}">Voltar ao projeto</a>
     </div>
 
-    <form class="cartao linha" method="post" enctype="multipart/form-data"
+    <form class="cartao envio-projeto" method="post" enctype="multipart/form-data"
           th:action="@{/projetos/{id}/documentos(id=${painel.projeto.id})}">
+        <div class="envio-projeto-campos">
         <div class="campo" th:if="${painel.gestor}"><label for="donoId">De quem é o documento</label>
             <select id="donoId" name="donoId">
                 <option th:each="p : ${painel.pessoas}" th:value="${p.id}"
                         th:selected="${p.id == painel.meuIntegranteId}"
-                        th:text="${p.nome} + (${p.contato != null} ? ' (minha agenda)' : '')">Pessoa</option>
+                        th:text="${p.nome} + (${p.contato != null} ? ' (perfil)' : '')">Pessoa</option>
             </select></div>
         <div class="campo"><label for="categoriaId">Categoria</label>
             <select id="categoriaId" name="categoriaId" required>
@@ -28,41 +28,103 @@
             </select></div>
         <div class="campo"><label for="validade">Validade (opcional)</label>
             <input id="validade" type="date" name="validade"></div>
-        <div class="campo"><label for="arquivo">Arquivo (até 10 MB)</label>
-            <input id="arquivo" type="file" name="arquivo" required></div>
-        <button class="botao" type="submit">Enviar</button>
+        </div>
+        <label class="soltar soltar-mini" for="arquivo">
+            <input id="arquivo" type="file" name="arquivo" required data-soltar
+                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.odt,.xls,.xlsx,.txt">
+            <span class="soltar-icone" aria-hidden="true">↑</span>
+            <span class="soltar-texto"><b>Escolha o arquivo</b> ou arraste até aqui</span>
+            <span class="soltar-dica" data-soltar-nome>PDF, imagem, Word, Excel ou texto · até 10 MB</span>
+        </label>
+        <div class="envio-projeto-botoes"><button class="botao" type="submit">Enviar documento</button></div>
     </form>
     <p class="ajuda nota" th:if="${painel.gestor}">
         Recebeu o documento por e-mail ou WhatsApp? Escolha a pessoa e envie o arquivo em nome dela.
-        Falta uma categoria? <a th:href="@{/pessoas}">Crie na página Pessoas</a>.
     </p>
+    <form class="nova-categoria" method="post" th:if="${painel.gestor}"
+          th:action="@{/catalogo(tipo='CATEGORIA_DOC', retorno=${'/projetos/' + painel.projeto.id + '/documentos'})}">
+        <label for="nova-categoria">Falta uma categoria?</label>
+        <input id="nova-categoria" class="entrada-texto" type="text" name="nome" maxlength="60" required placeholder="Ex.: Certidão negativa">
+        <button class="botao sec pequeno" type="submit">Criar categoria</button>
+    </form>
 
     <p class="vazio" th:if="${#lists.isEmpty(painel.itens)}">Nenhum documento enviado ainda.</p>
-    <table class="tabela" th:unless="${#lists.isEmpty(painel.itens)}">
-        <caption class="so-leitor">Documentos do projeto</caption>
-        <tr><th scope="col">Categoria</th><th scope="col">Pessoa</th><th scope="col">Arquivo</th><th scope="col">Validade</th><th scope="col">Enviado em</th><th scope="col"></th></tr>
-        <tr th:each="i : ${painel.itens}">
-            <td th:text="${i.documento.tipo}">Categoria</td>
-            <td>
-                <span th:text="${i.documento.dono.nome}">Pessoa</span>
-                <span class="selo" th:if="${i.documento.dono.contato != null}">só você vê</span>
+    <div class="docs-resumo" th:unless="${#lists.isEmpty(painel.itens)}">
+        <span th:with="n=${#lists.size(painel.atuais())}" th:text="${n} == 1 ? '1 documento' : ${n} + ' documentos'">0 documentos</span>
+        <span class="suave" th:with="n=${#lists.size(painel.porPessoa())}" th:text="'· ' + (${n} == 1 ? '1 pessoa' : ${n} + ' pessoas')">· 0 pessoas</span>
+        <span class="suave" th:if="${painel.anteriores() > 0}"
+              th:text="'· ' + (${painel.anteriores()} == 1 ? '1 versão anterior guardada' : ${painel.anteriores()} + ' versões anteriores guardadas')">· versões</span>
+        <span class="selo perigo" th:if="${painel.quantos(T(br.edu.aesa.sgc.comum.SituacaoPrazo).VENCIDO) > 0}"
+              th:with="n=${painel.quantos(T(br.edu.aesa.sgc.comum.SituacaoPrazo).VENCIDO)}" th:text="${n} == 1 ? '1 vencido' : ${n} + ' vencidos'">1 vencido</span>
+        <span class="selo aviso" th:if="${painel.quantos(T(br.edu.aesa.sgc.comum.SituacaoPrazo).PROXIMO) > 0}"
+              th:with="n=${painel.quantos(T(br.edu.aesa.sgc.comum.SituacaoPrazo).PROXIMO)}" th:text="${n} == 1 ? '1 vence em breve' : ${n} + ' vencem em breve'">1 vence em breve</span>
+    </div>
+    <table class="tabela docs-tabela" th:unless="${#lists.isEmpty(painel.itens)}">
+        <caption class="so-leitor">Documentos do projeto, por pessoa</caption>
+        <thead>
+        <tr><th scope="col">Documento</th><th scope="col">Validade</th><th scope="col">Enviado em</th>
+            <th scope="col"><span class="so-leitor">Ações</span></th></tr>
+        </thead>
+        <tbody th:each="g : ${painel.porPessoa()}">
+        <tr class="docs-pessoa">
+            <th colspan="4" scope="rowgroup">
+                <span class="mini-avatar" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(g.pessoa.nome, 0, 1))}">A</span>
+                <span class="docs-pessoa-nome" th:text="${g.pessoa.nome}">Pessoa</span>
+                <span class="selo" th:if="${g.pessoa.contato != null}">só você vê</span>
+                <span class="docs-pessoa-conta" th:text="${#lists.size(g.linhas)} == 1 ? '1 documento' : ${#lists.size(g.linhas)} + ' documentos'">1 documento</span>
+            </th>
+        </tr>
+        <th:block th:each="l : ${g.linhas}">
+        <tr th:with="i=${l.atual}, d=${l.atual.documento}">
+            <td class="docs-doc">
+                <b th:text="${d.tipo}">Categoria</b>
+                <a th:href="@{/documentos/{id}/arquivo(id=${d.id})}" th:text="${d.nomeOriginal}">arquivo.pdf</a>
+                <button class="versoes-botao" type="button" th:unless="${#lists.isEmpty(l.anteriores)}"
+                        th:attr="data-versoes=${d.id}"
+                        aria-expanded="false"
+                        th:text="${#lists.size(l.anteriores)} == 1 ? '+ 1 versão anterior' : '+ ' + ${#lists.size(l.anteriores)} + ' versões anteriores'">+ versões</button>
             </td>
-            <td><a th:href="@{/documentos/{id}/arquivo(id=${i.documento.id})}" th:text="${i.documento.nomeOriginal}">arquivo.pdf</a></td>
-            <td>
-                <span class="data" th:if="${i.documento.validade != null}" th:text="${#temporals.format(i.documento.validade, 'dd/MM/yyyy')}"></span>
+            <td class="docs-validade">
                 <span class="selo" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Em dia</span>
+                <span class="data" th:if="${d.validade != null}" th:text="${#temporals.format(d.validade, 'dd/MM/yyyy')}"></span>
             </td>
-            <td class="data" th:text="${#temporals.format(i.documento.enviadoEm, 'dd/MM/yyyy HH:mm')}">data</td>
+            <td class="data" th:text="${#temporals.format(d.enviadoEm, 'dd/MM/yyyy')}"
+                th:title="${#temporals.format(d.enviadoEm, 'dd/MM/yyyy HH:mm')}">data</td>
             <td>
-                <div class="acoes">
-                    <a class="botao sec pequeno" th:href="@{/documentos/{id}/editar(id=${i.documento.id})}">Editar</a>
-                    <form method="post" th:action="@{/documentos/{id}/excluir(id=${i.documento.id})}"
-                          onsubmit="return confirm('Excluir este documento?')">
-                        <button class="botao perigo pequeno" type="submit">Excluir</button>
+                <div class="opcao-acoes docs-acoes" th:if="${painel.gestor or d.dono.contato == null}">
+                    <a class="botao-lapis" th:href="@{/documentos/{id}/editar(id=${d.id})}"
+                       th:attr="aria-label='Editar ' + ${d.tipo} + ' de ' + ${g.pessoa.nome}, title='Editar'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></a>
+                    <form method="post" th:action="@{/documentos/{id}/excluir(id=${d.id})}"
+                          th:attr="data-confirmar='Excluir ' + ${d.tipo} + ' de ' + ${g.pessoa.nome} + '? O arquivo é apagado.'">
+                        <button class="botao-x" type="submit" th:attr="aria-label='Excluir ' + ${d.tipo} + ' de ' + ${g.pessoa.nome}, title='Excluir'">×</button>
                     </form>
                 </div>
             </td>
         </tr>
+        <tr class="versao-anterior" th:each="i : ${l.anteriores}" th:with="d=${i.documento}" th:attr="data-versao-de=${l.atual.documento.id}" hidden>
+            <td class="docs-doc">
+                <b><span class="selo leve">anterior</span></b>
+                <a th:href="@{/documentos/{id}/arquivo(id=${d.id})}" th:text="${d.nomeOriginal}">arquivo.pdf</a>
+            </td>
+            <td class="docs-validade">
+                <span class="selo leve">substituído</span>
+                <span class="data" th:if="${d.validade != null}" th:text="${#temporals.format(d.validade, 'dd/MM/yyyy')}"></span>
+            </td>
+            <td class="data" th:text="${#temporals.format(d.enviadoEm, 'dd/MM/yyyy')}"
+                th:title="${#temporals.format(d.enviadoEm, 'dd/MM/yyyy HH:mm')}">data</td>
+            <td>
+                <div class="opcao-acoes docs-acoes" th:if="${painel.gestor or d.dono.contato == null}">
+                    <a class="botao-lapis" th:href="@{/documentos/{id}/editar(id=${d.id})}"
+                       th:attr="aria-label='Editar ' + ${d.tipo} + ' de ' + ${g.pessoa.nome}, title='Editar'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></a>
+                    <form method="post" th:action="@{/documentos/{id}/excluir(id=${d.id})}"
+                          th:attr="data-confirmar='Excluir esta versão anterior de ' + ${d.tipo} + ' de ' + ${g.pessoa.nome} + '? O arquivo é apagado.'">
+                        <button class="botao-x" type="submit" th:attr="aria-label='Excluir ' + ${d.tipo} + ' de ' + ${g.pessoa.nome}, title='Excluir'">×</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        </th:block>
+        </tbody>
     </table>
 </main>
 </body>

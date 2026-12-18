@@ -50,6 +50,14 @@ public class Documento {
     @Column(nullable = false)
     private LocalDateTime enviadoEm;
 
+    /**
+     * Documento geral do perfil de onde este veio (marcado para entrar no projeto). Nulo quando foi enviado
+     * direto no projeto. Mudanças de categoria e validade no geral valem também aqui.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "origem_id")
+    private DocumentoPessoal origem;
+
     protected Documento() {
         // exigido pelo JPA
     }
@@ -66,6 +74,12 @@ public class Documento {
         this.validade = validade;
         this.enviadoEm = enviadoEm;
     }
+
+    public void vincularOrigem(DocumentoPessoal origem) {
+        this.origem = origem;
+    }
+
+    public DocumentoPessoal getOrigem() { return origem; }
 
     public void alterar(Opcao categoria, LocalDate validade) {
         this.categoria = categoria;
@@ -96,4 +110,10 @@ public class Documento {
     public long getTamanho() { return tamanho; }
     public LocalDate getValidade() { return validade; }
     public LocalDateTime getEnviadoEm() { return enviadoEm; }
+
+    /** Extensão do arquivo em maiúsculas (PDF, JPG...), para o ícone da lista. */
+    public String getExtensao() {
+        int ponto = nomeArmazenado.lastIndexOf('.');
+        return ponto < 0 ? "ARQ" : nomeArmazenado.substring(ponto + 1).toUpperCase(java.util.Locale.ROOT);
+    }
 }

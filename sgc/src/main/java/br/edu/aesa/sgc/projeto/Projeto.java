@@ -105,7 +105,12 @@ public class Projeto {
         this.prazoFinal = prazoFinal;
     }
 
-    /** Criador e gerente administram o projeto (documentos de todos, por exemplo). */
+    /** Só o criador mexe no projeto em si: dados, orçamento, editais, tarefas, duplicar. */
+    public boolean ehCriador(Long usuarioId) {
+        return temPapel(usuarioId, Papel.CRIADOR);
+    }
+
+    /** Criador e gerente cuidam das pessoas da equipe e dos documentos delas (o gerente, só disso). */
     public boolean ehGestor(Long usuarioId) {
         return temPapel(usuarioId, Papel.CRIADOR) || temPapel(usuarioId, Papel.GERENTE);
     }
@@ -139,7 +144,7 @@ public class Projeto {
                 .findFirst()
                 .orElseThrow(() -> new RegraDeNegocioException("Esta participação não existe neste projeto."));
         if (alvo.getPapel() == Papel.CRIADOR) {
-            throw new RegraDeNegocioException("O papel de criador não pode ser removido.");
+            throw new RegraDeNegocioException("O papel de proprietário não pode ser removido.");
         }
         participacoes.remove(alvo);
     }

@@ -6,6 +6,7 @@
     <h1 th:text="${titulo}">Projeto</h1>
     <p class="subtitulo">Preencha as informações do projeto.</p>
     <form class="cartao" th:action="@{${acao}}" th:object="${projetoForm}" method="post">
+        <input type="hidden" name="retorno" th:if="${retornoPara != null and acao != '/projetos'}" th:value="${retornoPara}">
         <div class="campo"><label for="nome">Nome</label>
             <input id="nome" type="text" th:field="*{nome}">
             <span class="erro" th:errors="*{nome}"></span></div>
@@ -17,7 +18,7 @@
             <span class="erro" th:errors="*{prazoFinal}"></span></div>
         <div class="acoes">
             <button class="botao" type="submit">Salvar</button>
-            <a class="botao sec" th:href="@{/projetos}">Cancelar</a>
+            <a class="botao sec" th:href="${retornoPara != null} ? @{${retornoPara}} : @{/projetos}">Cancelar</a>
         </div>
     </form>
 </main>

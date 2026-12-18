@@ -50,7 +50,7 @@ class EquipeWebTest {
     void criadorAdicionaPessoaJaCadastrada() throws Exception {
         mvc.perform(post("/projetos/" + projeto.getId() + "/equipe").with(csrf())
                         .param("email", "Bruno@Teste.com").param("papel", "COLABORADOR"))
-                .andExpect(redirectedUrl("/projetos/" + projeto.getId()))
+                .andExpect(redirectedUrl("/projetos/" + projeto.getId() + "/equipe"))
                 .andExpect(flash().attributeExists("msg"));
 
         assertTrue(recarregar().temPapel(bruno.getId(), Papel.COLABORADOR));

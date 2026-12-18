@@ -17,7 +17,7 @@ import java.util.ArrayList;
  * outra pessoa, entra como GERENTE). Documentos nunca são copiados, porque são arquivos pessoais.
  * Ao copiar a equipe, as pessoas com login levam o papel e as funções; das pessoas da agenda particular,
  * só vão as de quem está duplicando (as agendas dos outros continuam privadas).
- * Só gestores (criador e gerente) podem duplicar.
+ * Só o criador pode duplicar.
  */
 @Service
 @Transactional
@@ -44,8 +44,8 @@ public class DuplicacaoService {
     @Transactional(readOnly = true)
     public Projeto origem(Long projetoId, String emailLogado) {
         Projeto original = projetos.buscar(projetoId, emailLogado);
-        if (!projetos.ehGestor(original, emailLogado)) {
-            throw new SemPermissaoException("Só o criador e os gerentes podem duplicar o projeto.");
+        if (!projetos.podeEditar(original, emailLogado)) {
+            throw new SemPermissaoException("Só o proprietário pode duplicar o projeto.");
         }
         return original;
     }

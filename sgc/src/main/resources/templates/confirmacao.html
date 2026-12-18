@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--
+  Confirmação do e-mail do cadastro. "estado":
+    enviado  -> acabou de cadastrar (ou pediu outro link): "abra seu e-mail"
+    expirado -> o link passou de 24 horas
+    invalido -> link errado, incompleto ou já usado
+-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/entrada :: cabeca('Confirme seu e-mail')}"></head>
+<body>
+<div class="entrada">
+    <aside th:replace="~{fragments/entrada :: cartaz}"></aside>
+    <div class="lado-form">
+        <div class="cartao">
+            <a class="voltar-inicio" th:href="@{/inicio}"><span aria-hidden="true">←</span> Voltar ao início</a>
+            <div class="marca-entrada">SISTEMA DE GESTÃO CULTURAL</div>
+
+            <th:block th:if="${estado == 'enviado'}">
+                <h1>Confirme seu e-mail</h1>
+                <p class="apoio" th:if="${emailEnviado != null and !#strings.isEmpty(emailEnviado)}">
+                    Enviamos um link para <b th:text="${emailEnviado}">voce@exemplo.com</b>.
+                    Abra o e-mail e clique no link para ativar sua conta. Ele vale por 24 horas.</p>
+                <p class="apoio" th:unless="${emailEnviado != null and !#strings.isEmpty(emailEnviado)}">
+                    Enviamos um link para o e-mail do cadastro. Abra o e-mail e clique no link para ativar sua conta.</p>
+                <p class="msg" th:if="${reenviado}">Se esse e-mail estiver cadastrado e ainda não confirmado,
+                    um novo link foi enviado.</p>
+            </th:block>
+
+            <th:block th:if="${estado == 'expirado'}">
+                <h1>Link expirado</h1>
+                <p class="apoio">O link de confirmação vale por 24 horas. Peça um novo abaixo.</p>
+            </th:block>
+
+            <th:block th:if="${estado == 'invalido'}">
+                <h1>Link inválido</h1>
+                <p class="apoio">Esse link não funciona: pode estar incompleto ou já ter sido usado.
+                    Se a conta já foi confirmada, é só entrar.</p>
+            </th:block>
+
+            <form th:action="@{/cadastro/reenviar}" method="post">
+                <div class="campo"><label for="email">Não recebeu? Peça outro link</label>
+                    <input id="email" type="email" name="email" required autocomplete="email"
+                           th:value="${emailEnviado}" placeholder="seu e-mail"></div>
+                <p class="ajuda">Confira também a caixa de spam.</p>
+                <button class="botao sec" type="submit">Enviar novo link</button>
+            </form>
+            <p class="rodape-form">Já confirmou? <a th:href="@{/login}">Entrar</a></p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

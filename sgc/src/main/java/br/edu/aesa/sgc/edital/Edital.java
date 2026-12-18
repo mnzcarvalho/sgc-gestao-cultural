@@ -104,6 +104,9 @@ public class Edital {
     public LocalDate getProximaData() { return proximaData; }
 
     public Long getId() { return id; }
+    /** Endereço do edital: sempre dentro do projeto dele. */
+    public String getEndereco() { return "/projetos/" + projeto.getId() + "/editais/" + id; }
+
     public Projeto getProjeto() { return projeto; }
     public String getNome() { return nome; }
     public String getOrgao() { return orgao; }

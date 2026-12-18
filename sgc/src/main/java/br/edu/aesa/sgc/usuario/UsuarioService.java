@@ -14,14 +14,19 @@ public class UsuarioService {
         this.encoder = encoder;
     }
 
-    /** Cria a conta. O e-mail é guardado em minúsculas e a senha só é salva criptografada. */
+    /**
+     * Cria a conta. O e-mail é guardado em minúsculas e a senha só é salva criptografada.
+     * A conta nasce esperando a confirmação do e-mail: o login só funciona depois do link.
+     */
     public Usuario cadastrar(CadastroForm form) {
         String email = form.email().trim().toLowerCase();
-        if (repository.findByEmail(email).isPresent()) {
-            throw new EmailJaCadastradoException();
-        }
+        repository.findByEmail(email).ifPresent(existente -> {
+            throw new EmailJaCadastradoException(!existente.isEmailConfirmado());
+        });
+        Usuario novo = new Usuario(form.nome().trim(), email, encoder.encode(form.senha()));
+        novo.aguardarConfirmacaoDeEmail();
         try {
-            return repository.saveAndFlush(new Usuario(form.nome().trim(), email, encoder.encode(form.senha())));
+            return repository.saveAndFlush(novo);
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw new EmailJaCadastradoException();   // dois cadastros ao mesmo tempo com o mesmo e-mail
         }

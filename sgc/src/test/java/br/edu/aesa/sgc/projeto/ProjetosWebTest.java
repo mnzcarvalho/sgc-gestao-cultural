@@ -111,7 +111,7 @@ class ProjetosWebTest {
         p.adicionarPessoa(bruno, Papel.COLABORADOR);
         projetos.flush();
 
-        mvc.perform(get("/projetos/" + p.getId()))
+        mvc.perform(get("/projetos/" + p.getId() + "/equipe"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.allOf(
                         org.hamcrest.Matchers.containsString("Bruno"),

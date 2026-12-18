@@ -15,7 +15,7 @@ import java.util.*;
 
 /**
  * Quadro de tarefas do projeto. Toda a equipe com login vê e move as tarefas (o quadro é colaborativo).
- * Editar o texto e excluir: quem criou a tarefa ou um gestor (criador/gerente).
+ * Criar, editar, mover e excluir: o criador e os gerentes do projeto. Os colaboradores só acompanham.
  * Pessoas da agenda particular só aparecem como responsáveis para quem as cadastrou.
  */
 @Service
@@ -69,7 +69,7 @@ public class TarefaService {
     public Quadro quadro(Long projetoId, String emailLogado) {
         Projeto projeto = projetos.buscar(projetoId, emailLogado);
         Long eu = usuario(emailLogado).getId();
-        boolean gestor = projeto.ehGestor(eu);
+        boolean gestor = projeto.ehGestor(eu);   // criador e gerentes montam o quadro
         LocalDate hoje = LocalDate.now(relogio);
 
         Map<StatusTarefa, List<Cartao>> porStatus = new EnumMap<>(StatusTarefa.class);
@@ -93,6 +93,9 @@ public class TarefaService {
     public Tarefa criar(Long projetoId, Form form, String emailLogado) {
         Projeto projeto = projetos.buscar(projetoId, emailLogado);
         Usuario eu = usuario(emailLogado);
+        if (!projeto.ehGestor(eu.getId())) {
+            throw new SemPermissaoException("Só o proprietário e os gestores do projeto criam tarefas.");
+        }
         String titulo = titulo(form.titulo());
         StatusTarefa status = form.status() == null ? StatusTarefa.A_FAZER : form.status();
         int fim = tarefas.findByProjetoIdAndStatusOrderByPosicaoAscIdAsc(projetoId, status).size();
@@ -135,8 +138,8 @@ public class TarefaService {
      * Renumera as duas colunas envolvidas, então a ordem fica sempre 0, 1, 2...
      */
     public Tarefa mover(Long tarefaId, StatusTarefa status, Integer posicao, String emailLogado) {
+        editavel(tarefaId, emailLogado);
         Tarefa t = tarefas.findById(tarefaId).orElseThrow(ProjetoNaoEncontradoException::new);
-        projetos.buscar(t.getProjeto().getId(), emailLogado);
         if (status == null) {
             throw new RegraDeNegocioException("Escolha a coluna de destino.");
         }
@@ -230,13 +233,13 @@ public class TarefaService {
         Projeto projeto = projetos.buscar(t.getProjeto().getId(), emailLogado);
         Long eu = usuario(emailLogado).getId();
         if (!podeEditar(t, eu, projeto.ehGestor(eu))) {
-            throw new SemPermissaoException("Só quem criou a tarefa ou um gestor do projeto pode alterá-la.");
+            throw new SemPermissaoException("Só o proprietário e os gestores do projeto mexem nas tarefas.");
         }
         return t;
     }
 
     private static boolean podeEditar(Tarefa t, Long eu, boolean gestor) {
-        return gestor || t.getAutor().getId().equals(eu);
+        return gestor;
     }
 
     private static String titulo(String texto) {

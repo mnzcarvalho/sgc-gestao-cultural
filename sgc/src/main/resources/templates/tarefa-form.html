@@ -6,6 +6,7 @@
     <h1>Editar tarefa</h1>
     <p class="subtitulo">Projeto <a th:href="@{/projetos/{id}/tarefas(id=${tarefa.projeto.id})}" th:text="${tarefa.projeto.nome}">Projeto</a></p>
     <form class="cartao" method="post" th:action="@{/tarefas/{id}(id=${tarefa.id})}">
+        <input type="hidden" name="retorno" th:if="${retornoPara != null}" th:value="${retornoPara}">
         <div class="campo"><label for="titulo">Título</label>
             <input id="titulo" type="text" name="titulo" maxlength="160" required th:value="${tarefa.titulo}"></div>
         <div class="campo"><label for="descricao">Descrição (opcional)</label>
@@ -24,10 +25,10 @@
             </select></div>
         <div class="acoes">
             <button class="botao" type="submit">Salvar</button>
-            <a class="botao sec" th:href="@{/projetos/{id}/tarefas(id=${tarefa.projeto.id})}">Cancelar</a>
+            <a class="botao sec" th:href="${retornoPara != null} ? @{${retornoPara}} : @{/projetos/{id}/tarefas(id=${tarefa.projeto.id})}">Cancelar</a>
         </div>
     </form>
-    <form method="post" th:action="@{/tarefas/{id}/excluir(id=${tarefa.id})}" onsubmit="return confirm('Excluir esta tarefa?')">
+    <form method="post" th:action="@{/tarefas/{id}/excluir(id=${tarefa.id})}" data-confirmar="Excluir esta tarefa?">
         <button class="botao perigo pequeno" type="submit">Excluir tarefa</button>
     </form>
 </main>

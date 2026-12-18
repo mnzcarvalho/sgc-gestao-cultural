@@ -388,6 +388,7 @@
         const painel = busca.closest('.seletor-painel');
         const rotulos = [...painel.querySelectorAll('.seletor-lista label')];
         const vazio = painel.querySelector('.seletor-vazio');
+        const criar = painel.querySelector('[data-criar]');
         const contagem = painel.querySelector('[data-contagem]');
 
         const contar = () => {
@@ -404,6 +405,12 @@
                 if (ok) visiveis++;
             });
             if (vazio) vazio.hidden = visiveis > 0;
+            if (criar) {   // "+ Criar “Iluminador”": cria a função com o que foi digitado
+                const termo = busca.value.trim();
+                criar.hidden = termo.length < 2;
+                criar.value = termo;
+                criar.textContent = '+ Criar “' + termo + '”';
+            }
         };
 
         busca.addEventListener('input', filtrar);
@@ -411,6 +418,10 @@
             if (ev.key !== 'Enter') return;
             ev.preventDefault(); // Enter marca a primeira opção visível em vez de enviar o formulário
             const primeira = rotulos.find(l => !l.hidden)?.querySelector('input');
+            if (!primeira && criar && !criar.hidden) {   // nada com esse nome: Enter cria
+                criar.click();
+                return;
+            }
             if (primeira) {
                 primeira.checked = !primeira.checked;
                 contar();
@@ -693,6 +704,179 @@
         });
     }
 
+    // ---------- perfil: painéis que abrem e fecham (adicionar documento, editar) ----------
+    function iniciarAlterna(botao) {
+        botao.addEventListener('click', () => {
+            const alvo = document.getElementById(botao.dataset.alterna);
+            if (!alvo) return;
+            const abrir = alvo.hidden;
+            alvo.hidden = !abrir;
+            document.querySelectorAll('[data-alterna="' + botao.dataset.alterna + '"][aria-expanded]')
+                .forEach(b => b.setAttribute('aria-expanded', String(abrir)));
+            if (abrir) {
+                const primeiro = alvo.querySelector('select, textarea, input:not([type=hidden])');
+                if (primeiro) primeiro.focus({ preventScroll: true });
+                alvo.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        });
+    }
+
+    // formulários com data-confirmar pedem confirmação antes de enviar
+    // ---------- caixa de confirmação dentro da página (no lugar do confirm() do navegador) ----------
+    // Uso: <form data-confirmar="Excluir este documento? O arquivo é apagado.">.
+    // A primeira frase vira o título; o resto, a explicação. O botão de confirmar usa o texto do botão
+    // que enviou o formulário (ou data-confirmar-botao) e fica vermelho em ações que apagam.
+    let caixa = null;
+
+    function montarCaixa() {
+        caixa = document.createElement('dialog');
+        caixa.className = 'confirmacao';
+        caixa.setAttribute('aria-labelledby', 'confirmacao-titulo');
+        caixa.setAttribute('aria-describedby', 'confirmacao-texto');
+        caixa.innerHTML =
+            '<form method="dialog" class="confirmacao-corpo">' +
+            '<p class="confirmacao-rotulo" aria-hidden="true"></p>' +
+            '<h2 id="confirmacao-titulo"></h2><p id="confirmacao-texto"></p>' +
+            '<div class="confirmacao-botoes">' +
+            '<button class="botao sec" value="nao" data-cancelar-caixa>Cancelar</button>' +
+            '<button class="botao" value="sim" data-confirmar-caixa>Confirmar</button>' +
+            '</div></form>';
+        document.body.appendChild(caixa);
+        // clicar fora da caixa cancela
+        caixa.addEventListener('click', e => { if (e.target === caixa) caixa.close('nao'); });
+    }
+
+    const PERIGO = /^(excluir|apagar|tirar|remover|deletar)/i;
+
+    function confirmar(mensagem, rotulo) {
+        if (!caixa) montarCaixa();
+        const quebra = mensagem.search(/[?.!](\s|$)/);
+        const titulo = quebra >= 0 ? mensagem.slice(0, quebra + 1) : mensagem;
+        const texto = quebra >= 0 ? mensagem.slice(quebra + 1).trim() : '';
+        const perigo = PERIGO.test(rotulo) || PERIGO.test(titulo);
+        caixa.querySelector('h2').textContent = titulo;
+        const p = caixa.querySelector('#confirmacao-texto');
+        p.textContent = texto;
+        p.hidden = !texto;
+        const ok = caixa.querySelector('[data-confirmar-caixa]');
+        ok.textContent = rotulo || 'Confirmar';
+        ok.classList.toggle('perigo', perigo);
+        caixa.classList.toggle('perigo', perigo);
+        caixa.querySelector('.confirmacao-rotulo').textContent = perigo ? 'Atenção' : 'Confirmação';
+        caixa.returnValue = '';
+        caixa.showModal();
+        // em ações que apagam, o foco começa em Cancelar (Enter não apaga sem querer)
+        (perigo ? caixa.querySelector('[data-cancelar-caixa]') : ok).focus();
+        return new Promise(resolve => {
+            caixa.addEventListener('close', () => resolve(caixa.returnValue === 'sim'), { once: true });
+        });
+    }
+    window.sgcConfirmar = confirmar;
+
+    function rotuloDoBotao(form, submitter) {
+        if (form.dataset.confirmarBotao) return form.dataset.confirmarBotao;
+        const b = submitter || form.querySelector('button[type=submit], button:not([type])');
+        if (!b) return 'Confirmar';
+        const texto = b.textContent.trim();
+        // botões só com ícone (×, lixeira): usa a primeira palavra do aria-label ("Excluir", "Arquivar")
+        if (!texto || texto.length <= 2) {
+            const aria = (b.getAttribute('aria-label') || '').trim().split(' ')[0];
+            return aria || 'Confirmar';
+        }
+        return texto;
+    }
+
+    document.addEventListener('submit', e => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        // data-confirmar-se-arquivo: só pede confirmação quando um arquivo foi escolhido (ex.: substituir)
+        const comArquivo = [...form.querySelectorAll('input[type=file]')].some(i => i.files && i.files.length);
+        const mensagem = form.dataset.confirmar || (comArquivo ? form.dataset.confirmarSeArquivo : null);
+        if (!mensagem) return;
+        if (form.dataset.confirmado === '1') {   // já confirmado: deixa seguir
+            delete form.dataset.confirmado;
+            return;
+        }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const submitter = e.submitter;
+        confirmar(mensagem, rotuloDoBotao(form, submitter)).then(sim => {
+            if (!sim) return;
+            form.dataset.confirmado = '1';
+            if (form.requestSubmit) form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+            else form.submit();
+        });
+    }, true);
+
+    // ---------- perfil: área de soltar arquivo mostra o nome escolhido ----------
+    function iniciarSoltar(input) {
+        const area = input.closest('.soltar');
+        const nome = area.querySelector('[data-soltar-nome]');
+        const dica = nome.textContent;
+        const textoOriginal = area.querySelector('.soltar-texto').innerHTML;
+        const mostrar = () => {
+            const arq = input.files && input.files[0];
+            area.classList.toggle('escolhido', !!arq);
+            nome.textContent = arq ? arq.name + ' · ' + Math.max(1, Math.round(arq.size / 1024)) + ' KB' : dica;
+            area.querySelector('.soltar-icone').textContent = arq ? '✓' : '↑';
+            area.querySelector('.soltar-texto').innerHTML = arq ? '<b>Arquivo escolhido</b> (clique para trocar)' : textoOriginal;
+        };
+        input.addEventListener('change', mostrar);
+        ['dragenter', 'dragover'].forEach(t => input.addEventListener(t, () => area.classList.add('sobre')));
+        ['dragleave', 'drop'].forEach(t => input.addEventListener(t, () => area.classList.remove('sobre')));
+    }
+
+    // ---------- perfil: caixas de cada projeto (contagem, marcar todos, salvar só com mudança) ----------
+    const naoSalvos = new Set();
+    function iniciarInclusoes(form) {
+        const caixas = [...form.querySelectorAll('input[type=checkbox][name=documentos]')];
+        const cartao = form.closest('.proj-docs');
+        const contagem = cartao.querySelector('[data-contagem]');
+        const barra = cartao.querySelector('[data-progresso]');
+        const cancelar = form.querySelector('[data-cancelar]');
+        const salvar = form.querySelector('[data-salvar]');
+        const inicial = caixas.map(c => c.checked);
+
+        const atualizar = () => {
+            const marcadas = caixas.filter(c => c.checked).length;
+            if (contagem) contagem.textContent = marcadas;
+            if (barra) barra.style.width = (caixas.length ? marcadas * 100 / caixas.length : 0) + '%';
+            const mudou = caixas.some((c, i) => c.checked !== inicial[i]);
+            cancelar.hidden = !mudou;
+            salvar.disabled = !mudou;
+            mudou ? naoSalvos.add(form) : naoSalvos.delete(form);
+        };
+        caixas.forEach(c => c.addEventListener('change', atualizar));
+        form.querySelectorAll('[data-marcar]').forEach(b => b.addEventListener('click', () => {
+            caixas.forEach(c => { c.checked = b.dataset.marcar === 'todos'; });
+            atualizar();
+        }));
+        // Cancelar volta as caixas para como estavam salvas
+        cancelar.addEventListener('click', () => {
+            caixas.forEach((c, i) => { c.checked = inicial[i]; });
+            atualizar();
+        });
+        form.addEventListener('submit', () => naoSalvos.clear());
+        atualizar();
+    }
+    window.addEventListener('beforeunload', e => {
+        if (naoSalvos.size) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    // ---------- perfil: aviso "Desfazer" some sozinho depois de alguns segundos ----------
+    function iniciarDesfazer(aviso) {
+        const segundos = Number(aviso.dataset.desfazer) || 5;
+        aviso.style.setProperty('--tempo', segundos + 's');
+        let saiu = false;
+        const sair = () => {
+            if (saiu) return;
+            saiu = true;
+            aviso.classList.add('saindo');
+            setTimeout(() => aviso.remove(), 220);
+        };
+        setTimeout(sair, segundos * 1000);
+    }
+
     // ---------- início ----------
 
     document.querySelectorAll('[data-chat]').forEach(iniciarChat);
@@ -705,4 +889,25 @@
     document.querySelectorAll('select[data-outra]').forEach(iniciarOutra);
     document.querySelectorAll('input[data-telefone]').forEach(iniciarTelefone);
     document.querySelectorAll('input[type=file][data-previa]').forEach(iniciarPrevia);
+    // Documentos: "+ 2 versões anteriores" abre e fecha as linhas das versões antigas
+    document.addEventListener('click', ev => {
+        const botao = ev.target.closest('[data-versoes]');
+        if (!botao) return;
+        const abrir = botao.getAttribute('aria-expanded') !== 'true';
+        document.querySelectorAll('tr[data-versao-de="' + botao.dataset.versoes + '"]').forEach(tr => { tr.hidden = !abrir; });
+        botao.setAttribute('aria-expanded', String(abrir));
+        if (!botao.dataset.rotulo) botao.dataset.rotulo = botao.textContent;
+        botao.textContent = abrir ? '− Esconder versões anteriores' : botao.dataset.rotulo;
+    });
+    document.querySelectorAll('[data-alterna]').forEach(iniciarAlterna);
+    // fechar uma edição pelo Cancelar desfaz o que foi mexido (campos e arquivo escolhido)
+    document.querySelectorAll('[data-desfaz-edicao]').forEach(b => b.addEventListener('click', () => {
+        const form = b.closest('form');
+        if (!form) return;
+        form.reset();
+        form.querySelectorAll('input[type=file][data-soltar]').forEach(i => i.dispatchEvent(new Event('change')));
+    }));
+    document.querySelectorAll('input[type=file][data-soltar]').forEach(iniciarSoltar);
+    document.querySelectorAll('form[data-inclusoes]').forEach(iniciarInclusoes);
+    document.querySelectorAll('[data-desfazer]').forEach(iniciarDesfazer);
 })();

@@ -1,6 +1,5 @@
 package br.edu.aesa.sgc.contato;
 
-import br.edu.aesa.sgc.documento.DocumentoService;
 import br.edu.aesa.sgc.projeto.RegraDeNegocioException;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
@@ -15,17 +14,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ContatoController {
 
     private final ContatoService service;
-    private final DocumentoService documentos;
 
-    public ContatoController(ContatoService service, DocumentoService documentos) {
+    public ContatoController(ContatoService service) {
         this.service = service;
-        this.documentos = documentos;
     }
 
     @GetMapping("/contatos/novo")
     public String novo(Model model) {
         model.addAttribute("contatoForm", ContatoForm.vazio());
-        preparar(model, "Nova pessoa", "/contatos");
+        preparar(model, "Novo perfil", "/contatos");
         return "contato-form";
     }
 
@@ -33,19 +30,19 @@ public class ContatoController {
     public String criar(@Valid @ModelAttribute ContatoForm contatoForm, BindingResult erros,
                         Authentication auth, Model model, RedirectAttributes flash) {
         if (erros.hasErrors()) {
-            preparar(model, "Nova pessoa", "/contatos");
+            preparar(model, "Novo perfil", "/contatos");
             return "contato-form";
         }
         service.criar(contatoForm, auth.getName());
-        flash.addFlashAttribute("msg", "Pessoa adicionada à sua agenda.");
+        flash.addFlashAttribute("msg", "Perfil criado.");
         return "redirect:/pessoas";
     }
 
     @GetMapping("/contatos/{id}/editar")
     public String editar(@PathVariable Long id, Authentication auth, Model model) {
         model.addAttribute("contatoForm", ContatoForm.de(service.buscar(id, auth.getName())));
-        preparar(model, "Editar pessoa", "/contatos/" + id);
-        comDocumentos(model, id, auth);
+        preparar(model, "Editar perfil", "/contatos/" + id);
+        model.addAttribute("contatoId", id);
         return "contato-form";
     }
 
@@ -54,29 +51,24 @@ public class ContatoController {
                          Authentication auth, Model model, RedirectAttributes flash) {
         if (erros.hasErrors()) {
             service.buscar(id, auth.getName());
-            preparar(model, "Editar pessoa", "/contatos/" + id);
-            comDocumentos(model, id, auth);
+            preparar(model, "Editar perfil", "/contatos/" + id);
+            model.addAttribute("contatoId", id);
             return "contato-form";
         }
         service.editar(id, contatoForm, auth.getName());
         flash.addFlashAttribute("msg", "Dados atualizados.");
-        return "redirect:/pessoas";
+        return "redirect:/pessoas/perfil/" + id;
     }
 
     @PostMapping("/contatos/{id}/excluir")
     public String excluir(@PathVariable Long id, Authentication auth, RedirectAttributes flash) {
         try {
             service.excluir(id, auth.getName());
-            flash.addFlashAttribute("msg", "Pessoa apagada da agenda.");
+            flash.addFlashAttribute("msg", "Perfil apagado.");
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }
         return "redirect:/pessoas";
-    }
-
-    private void comDocumentos(Model model, Long contatoId, Authentication auth) {
-        model.addAttribute("contatoId", contatoId);
-        model.addAttribute("documentos", documentos.daPessoaDaAgenda(contatoId, auth.getName()));
     }
 
     private void preparar(Model model, String titulo, String acao) {

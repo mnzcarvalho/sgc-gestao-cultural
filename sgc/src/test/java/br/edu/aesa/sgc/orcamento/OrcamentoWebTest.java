@@ -158,7 +158,7 @@ class OrcamentoWebTest {
                 new BigDecimal("100"), null, 0));
         mvc.perform(get("/projetos/" + projeto.getId() + "/orcamento"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Só o criador e os gerentes do projeto alteram o orçamento")));
+                .andExpect(content().string(containsString("Só o proprietário do projeto altera o orçamento")));
         mvc.perform(post("/projetos/" + projeto.getId() + "/orcamento").with(csrf())
                         .param("etapa", "PRODUCAO").param("descricao", "X").param("valorUnitario", "1"))
                 .andExpect(status().isForbidden());

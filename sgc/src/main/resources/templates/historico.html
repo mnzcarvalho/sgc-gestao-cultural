@@ -1,20 +1,92 @@
 <!DOCTYPE html>
+<!--/* Histórico em abas: Projetos (escolha do projeto) e Pessoas (perfis e seus documentos). */-->
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: pagina('Histórico', 'historico', ~{::main})}">
 <body>
-<main>
+<main th:with="hoje=${#temporals.createToday()}">
     <h1>Histórico</h1>
-    <p class="subtitulo">O que aconteceu nos seus projetos (os 100 registros mais recentes).</p>
 
-    <p class="vazio" th:if="${#lists.isEmpty(eventos)}">Nada registrado ainda.</p>
-    <table class="tabela" th:unless="${#lists.isEmpty(eventos)}">
-        <tr><th>Quando</th><th>Projeto</th><th>O que aconteceu</th></tr>
-        <tr th:each="e : ${eventos}">
-            <td class="data" th:text="${#temporals.format(e.quando, 'dd/MM/yyyy HH:mm')}">data</td>
-            <td><a th:href="@{/projetos/{id}(id=${e.projeto.id})}" th:text="${e.projeto.nome}">Projeto</a></td>
-            <td th:text="${e.descricao}">descrição</td>
-        </tr>
-    </table>
+    <nav class="abas" aria-label="Histórico de">
+        <a th:href="@{/historico}" th:classappend="${aba == 'projetos'} ? 'ativa'"
+           th:attr="aria-current=${aba == 'projetos'} ? 'page'">Projetos</a>
+        <a th:href="@{/historico(aba='pessoas')}" th:classappend="${aba == 'pessoas'} ? 'ativa'"
+           th:attr="aria-current=${aba == 'pessoas'} ? 'page'">Pessoas</a>
+    </nav>
+
+    <!-- ===== Projetos ===== -->
+    <th:block th:if="${aba == 'projetos'}">
+    <p class="subtitulo">Escolha um projeto para ver o que aconteceu nele. Cada pessoa vê só o que pode ver naquele projeto.</p>
+
+    <p class="vazio" th:if="${#lists.isEmpty(ativos)}"
+       th:text="${#lists.isEmpty(arquivados)} ? 'Você ainda não participa de nenhum projeto.' : 'Todos os seus projetos estão arquivados.'">Nada</p>
+
+    <ul class="hist-projetos" th:unless="${#lists.isEmpty(ativos)}">
+        <li th:each="r : ${ativos}">
+            <a class="hist-projeto" th:href="@{/projetos/{id}/historico(id=${r.projeto.id})}">
+                <span class="hist-projeto-nome" th:text="${r.projeto.nome}">Projeto</span>
+                <span class="suave" th:text="${r.registros == 0} ? 'Nada registrado ainda'
+                        : (${r.registros} == 1 ? '1 registro' : ${r.registros} + ' registros')">0 registros</span>
+                <span class="data" th:if="${r.ultimo != null}"
+                      th:text="'último em ' + ${#temporals.format(r.ultimo, 'dd/MM/yyyy HH:mm')}">último</span>
+                <span class="seta" aria-hidden="true">→</span>
+            </a>
+        </li>
+    </ul>
+
+    <section class="arquivados">
+        <div class="secao-titulo">
+            <h2>Arquivados <span class="contagem" th:text="${#lists.size(arquivados)}">0</span></h2>
+        </div>
+        <p class="vazio pequeno" th:if="${#lists.isEmpty(arquivados)}">
+            Nenhum projeto arquivado. Os que você arquivar continuam com o histórico aqui.</p>
+        <ul class="hist-projetos" th:unless="${#lists.isEmpty(arquivados)}">
+            <li th:each="r : ${arquivados}">
+                <a class="hist-projeto" th:href="@{/projetos/{id}/historico(id=${r.projeto.id})}">
+                    <span class="hist-projeto-nome" th:text="${r.projeto.nome}">Projeto</span>
+                    <span class="selo leve" th:text="'Arquivado em ' + ${#temporals.format(r.arquivadoEm, 'dd/MM/yyyy')}">Arquivado</span>
+                    <span class="suave" th:text="${r.registros} == 1 ? '1 registro' : ${r.registros} + ' registros'">0</span>
+                    <span class="seta" aria-hidden="true">→</span>
+                </a>
+            </li>
+        </ul>
+    </section>
+    </th:block>
+
+    <!-- ===== Pessoas ===== -->
+    <th:block th:if="${aba == 'pessoas'}">
+    <p class="subtitulo">O que aconteceu com os perfis que você cadastrou: documentos enviados, alterados, excluídos,
+        restaurados e apagados de vez. Só você vê.</p>
+
+    <nav class="filtro-assunto" aria-label="Filtrar por pessoa" th:if="${hp.total > 0}">
+        <a th:href="@{/historico(aba='pessoas')}" th:classappend="${hp.filtro == null} ? 'ativo'"
+           th:attr="aria-current=${hp.filtro == null} ? 'page'">Todas <span th:text="${hp.total}">0</span></a>
+        <a th:each="pe : ${hp.pessoas}" th:href="@{/historico(aba='pessoas', pessoa=${pe.contatoId})}"
+           th:classappend="${hp.filtro == pe.contatoId} ? 'ativo'" th:attr="aria-current=${hp.filtro == pe.contatoId} ? 'page'">
+            <span th:text="${pe.nome}">Zé</span> <span th:text="${pe.registros}">0</span></a>
+    </nav>
+
+    <p class="vazio" th:if="${hp.total == 0}">Nada registrado ainda. Quando você enviar, excluir ou restaurar
+        documentos de um perfil, aparece aqui.</p>
+
+    <section class="linha-tempo" th:each="d : ${hp.dias}">
+        <h2 class="linha-tempo-dia"
+            th:text="${d.data == hoje} ? 'Hoje' : (${d.data == hoje.minusDays(1)} ? 'Ontem' : ${#temporals.format(d.data, 'dd/MM/yyyy')})">Hoje</h2>
+        <ol>
+            <li th:each="r : ${d.registros}">
+                <span class="hora data" th:text="${#temporals.format(r.quando, 'HH:mm')}">10:00</span>
+                <span class="selo assunto" th:classappend="${'tipo-' + #strings.toLowerCase(r.tipo.name())}"
+                      th:text="${r.tipo.rotulo}">Enviado</span>
+                <span class="texto" th:text="${r.automatico} ? ${r.descricao} + '.' : 'Você ' + ${r.descricao} + '.'">Você excluiu o RG</span>
+            </li>
+        </ol>
+    </section>
+
+    <p class="mais" th:if="${hp.temMais}">
+        <a class="botao sec" th:href="@{/historico(aba='pessoas', pessoa=${hp.filtro}, quantos=${hp.mostrando + porPagina})}">
+            Mostrar mais</a>
+        <span class="suave" th:text="'Mostrando ' + ${hp.mostrando} + ' de ' + ${hp.filtrados}">Mostrando</span>
+    </p>
+    </th:block>
 </main>
 </body>
 </html>

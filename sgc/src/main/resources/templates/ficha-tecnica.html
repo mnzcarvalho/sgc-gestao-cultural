@@ -5,21 +5,28 @@
 <main>
     <div class="barra">
         <div>
-            <h1>Ficha técnica</h1>
-            <p class="subtitulo">
-                Projeto <a th:href="@{/projetos/{id}(id=${projeto.id})}" th:text="${projeto.nome}">Projeto</a>
-                · na ordem da equipe, pronta para colar no formulário do edital
-            </p>
+            <h1>Equipe</h1>
+            <p class="subtitulo">Ficha técnica na ordem da equipe, pronta para colar no formulário do edital.</p>
         </div>
-        <div class="acoes nao-imprimir">
-            <button class="botao" type="button" data-copiar="#ficha">Copiar como texto</button>
-            <button class="botao sec" type="button" onclick="window.print()">Imprimir</button>
-            <a class="botao sec" th:href="@{/projetos/{id}(id=${projeto.id})}">Voltar ao projeto</a>
-        </div>
+        <nav class="alternador nao-imprimir" aria-label="Como ver a equipe">
+            <a th:href="@{/projetos/{id}/equipe(id=${projeto.id})}">Tabela</a>
+            <a th:href="@{/projetos/{id}/ficha-tecnica(id=${projeto.id})}" class="ativo" aria-current="page">Ficha técnica</a>
+        </nav>
+    </div>
+    <div class="acoes nao-imprimir ficha-acoes">
+        <button class="botao" type="button" data-copiar="#ficha">Copiar como texto</button>
+        <button class="botao sec" type="button" onclick="window.print()">Imprimir</button>
     </div>
 
     <ol class="ficha" id="ficha">
-        <li class="ficha-pessoa" th:each="l : ${equipe.linhas}" th:with="i=${l.integrante}">
+        <li class="ficha-pessoa" th:each="l : ${equipe.linhas}" th:with="i=${l.integrante}"
+            th:id="'pessoa-' + ${i.id}">
+            <button class="ficha-lapis nao-imprimir" type="button" th:if="${equipe.gestor}"
+                    th:attr="data-alterna='ficha-' + ${i.id}, aria-controls='ficha-' + ${i.id}, aria-label='Editar a ficha de ' + ${i.nome} + ' neste projeto'"
+                    aria-expanded="false" th:title="'Editar a ficha de ' + ${i.nome} + ' neste projeto'">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+            </button>
             <div class="ficha-cabeca">
                 <h3 th:text="${i.nome}">Nome</h3>
                 <p class="ficha-funcoes">
@@ -27,19 +34,34 @@
                     <span class="suave" th:if="${#sets.isEmpty(i.funcoes)}">Sem função definida</span>
                 </p>
             </div>
-            <p class="ficha-mini" th:if="${i.miniCurriculo != null}" th:text="${i.miniCurriculo}">Mini currículo</p>
-            <p class="ficha-falta nao-imprimir" th:if="${i.miniCurriculo == null}">
-                Sem mini currículo.
-                <a th:if="${i.usuario != null and i.usuario.email == eu}" th:href="@{/conta}">Escrever o meu</a>
-                <a th:if="${i.contato != null}" th:href="@{/contatos/{id}/editar(id=${i.contato.id})}">Escrever na agenda</a>
-                <th:block th:if="${i.usuario != null and i.usuario.email != eu}">A própria pessoa escreve em Minha conta.</th:block>
+            <p class="ficha-propria nao-imprimir" th:if="${i.fichaDoProjeto}">Ajustada só neste projeto</p>
+            <p class="ficha-mini" th:unless="${#strings.isEmpty(i.miniCurriculo)}" th:text="${i.miniCurriculo}">Mini currículo</p>
+            <p class="ficha-falta nao-imprimir" th:if="${#strings.isEmpty(i.miniCurriculo)}">
+                Sem mini currículo.<th:block th:if="${equipe.gestor}"> Escreva pelo lápis.</th:block>
             </p>
-            <p class="ficha-link" th:if="${i.linkPortfolio != null}">
+            <p class="ficha-link" th:unless="${#strings.isEmpty(i.linkPortfolio)}">
                 <a th:href="${i.linkPortfolio}" th:text="${i.linkPortfolio}" target="_blank" rel="noopener noreferrer">https://</a>
             </p>
+            <form class="ficha-editar nao-imprimir" method="post" th:if="${equipe.gestor}" th:id="'ficha-' + ${i.id}" hidden
+                  th:action="@{/projetos/{p}/integrantes/{i}/ficha(p=${projeto.id}, i=${i.id})}">
+                <p class="ajuda">Vale só para este projeto. A conta e o perfil de <b th:text="${i.nome}">Nome</b> não mudam.</p>
+                <div class="campo"><label th:for="'mini-' + ${i.id}">Mini currículo</label>
+                    <textarea th:id="'mini-' + ${i.id}" name="miniCurriculo" rows="5" maxlength="1000" data-contador
+                              th:text="${i.miniCurriculo}"
+                              placeholder="Trajetória em poucas linhas: formação, trabalhos marcantes, prêmios."></textarea></div>
+                <div class="campo"><label th:for="'link-' + ${i.id}">Portfólio on-line</label>
+                    <input th:id="'link-' + ${i.id}" type="url" name="linkPortfolio" maxlength="300"
+                           th:value="${i.linkPortfolio}" placeholder="https://"></div>
+                <div class="acoes">
+                    <button class="botao" type="submit">Salvar neste projeto</button>
+                    <button class="botao sec" type="button" th:attr="data-alterna='ficha-' + ${i.id}">Cancelar</button>
+                    <button class="botao sec" type="submit" name="voltar" value="1" th:if="${i.fichaDoProjeto}">Voltar ao texto da pessoa</button>
+                </div>
+            </form>
         </li>
     </ol>
-    <p class="ajuda nao-imprimir">Para mudar a ordem, arraste as pessoas na tabela da equipe do projeto.</p>
+    <p class="ajuda nao-imprimir">Para mudar a ordem, arraste as pessoas na tabela da equipe do projeto.
+        <th:block th:if="${equipe.gestor}">O lápis à direita de cada pessoa ajusta a ficha só neste projeto.</th:block></p>
 </main>
 </body>
 </html>

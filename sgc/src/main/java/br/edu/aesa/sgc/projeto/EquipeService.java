@@ -15,6 +15,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -48,10 +50,15 @@ public class EquipeService {
     private final CatalogoService catalogo;
     private final DocumentoRepository documentos;
     private final TarefaRepository tarefas;
+    private final SaidaEquipeRepository saidas;
+    private final Clock relogio;
 
     public EquipeService(ProjetoService projetos, UsuarioRepository usuarios, HistoricoService historico,
                          IntegranteRepository integrantes, ContatoRepository contatos, CatalogoService catalogo,
-                         DocumentoRepository documentos, TarefaRepository tarefas) {
+                         DocumentoRepository documentos, TarefaRepository tarefas,
+                         SaidaEquipeRepository saidas, Clock relogio) {
+        this.saidas = saidas;
+        this.relogio = relogio;
         this.projetos = projetos;
         this.usuarios = usuarios;
         this.historico = historico;
@@ -76,7 +83,7 @@ public class EquipeService {
                 .map(i -> new Linha(i,
                         i.temLogin() ? projeto.getParticipacoes().stream()
                                 .filter(p -> p.getUsuario().getId().equals(i.getUsuario().getId())).toList() : List.of(),
-                        criador || (gestor && i.ehContatoDe(eu))))
+                        gestor))
                 .toList();
 
         Set<Long> jaNaEquipe = projeto.getIntegrantes().stream()
@@ -103,13 +110,13 @@ public class EquipeService {
     public void adicionar(Long projetoId, String emailPessoa, Papel papel, String emailLogado) {
         Projeto projeto = criadorDe(projetoId, emailLogado);
         if (papel == null || papel == Papel.CRIADOR) {
-            throw new RegraDeNegocioException("Escolha o papel Gerente ou Colaborador.");
+            throw new RegraDeNegocioException("Escolha o papel Gestor ou Membro da equipe.");
         }
         String email = emailPessoa == null ? "" : emailPessoa.trim().toLowerCase();
         Usuario pessoa = usuarios.findByEmail(email)
                 .orElseThrow(() -> new RegraDeNegocioException("Não existe pessoa cadastrada com este e-mail."));
         projeto.adicionarPessoa(pessoa, papel);
-        historico.registrar(projeto, emailLogado, "adicionou " + pessoa.getNome() + " como " + papel, false);
+        historico.registrar(projeto, emailLogado, "adicionou " + pessoa.getNome() + " como " + papel.getRotulo(), false);
         salvarComSeguranca(projeto);
     }
 
@@ -119,7 +126,12 @@ public class EquipeService {
                 .filter(p -> participacaoId.equals(p.getId())).findFirst()
                 .orElseThrow(() -> new RegraDeNegocioException("Esta participação não existe neste projeto."));
         projeto.removerParticipacao(participacaoId);
-        historico.registrar(projeto, emailLogado, "removeu o papel " + alvo.getPapel() + " de " + alvo.getUsuario().getNome(), false);
+        historico.registrar(projeto, emailLogado, "removeu o papel " + alvo.getPapel().getRotulo() + " de " + alvo.getUsuario().getNome(), false);
+        Usuario quem = alvo.getUsuario();
+        boolean semPapel = projeto.getParticipacoes().stream().noneMatch(p -> p.getUsuario().getId().equals(quem.getId()));
+        if (semPapel) {   // perdeu o acesso: o projeto passa a contar como "já participou" na página da pessoa
+            saidas.save(SaidaEquipe.deUsuario(projeto, quem, LocalDate.now(relogio)));
+        }
     }
 
     // ---------- pessoas da agenda particular (sem login) ----------
@@ -147,6 +159,7 @@ public class EquipeService {
                     + (docs == 1 ? " documento" : " documentos") + " neste projeto. Exclua os documentos antes.");
         }
         tarefas.soltarResponsavel(alvo.getId());
+        saidas.save(SaidaEquipe.deContato(projeto, alvo.getContato(), LocalDate.now(relogio)));
         projeto.removerContato(integranteId);
         historico.registrar(projeto, emailLogado, "tirou " + alvo.getNome() + " da equipe", Visibilidade.AUTOR);
     }
@@ -189,9 +202,59 @@ public class EquipeService {
                 alvo.getContato() != null ? Visibilidade.AUTOR : Visibilidade.TODOS);
     }
 
+    /** Cria a função no catálogo de quem está mexendo e já a coloca na pessoa, junto com as já marcadas. */
+    public void criarFuncao(Long projetoId, Long integranteId, String nome, Collection<Long> funcoesIds, String emailLogado) {
+        Projeto projeto = projetos.buscar(projetoId, emailLogado);
+        integranteEditavel(projeto, integranteId, usuario(emailLogado).getId());   // confere a permissão antes de criar
+        Opcao nova = catalogo.criar(TipoOpcao.FUNCAO, nome, emailLogado);
+        List<Long> ids = new java.util.ArrayList<>(funcoesIds == null ? List.of() : funcoesIds);
+        ids.add(nova.getId());
+        definirFuncoes(projetoId, integranteId, ids, emailLogado);
+    }
+
+    // ---------- ficha técnica só deste projeto ----------
+
+    /**
+     * Criador e gerentes ajustam o mini currículo e o portfólio de uma pessoa só para este projeto.
+     * A conta e o perfil da pessoa não mudam. Campo vazio = a ficha fica sem aquele texto neste projeto.
+     */
+    public void definirFicha(Long projetoId, Long integranteId, String miniCurriculo, String linkPortfolio,
+                             boolean voltarAoDaPessoa, String emailLogado) {
+        Projeto projeto = projetos.buscar(projetoId, emailLogado);
+        Long eu = usuario(emailLogado).getId();
+        if (!projeto.ehGestor(eu)) {
+            throw new SemPermissaoException("Só o proprietário e os gestores mexem na ficha técnica.");
+        }
+        Integrante alvo = integranteEditavel(projeto, integranteId, eu);
+        if (voltarAoDaPessoa) {
+            alvo.voltarFichaDaPessoa();
+            historico.registrar(projeto, emailLogado, "voltou a ficha técnica de " + alvo.getNome() + " para o texto da pessoa",
+                    alvo.getContato() != null ? Visibilidade.AUTOR : Visibilidade.TODOS);
+            return;
+        }
+        String mini = miniCurriculo == null ? "" : miniCurriculo.strip();
+        String link = linkPortfolio == null ? "" : linkPortfolio.strip();
+        if (mini.length() > 1000) {
+            throw new RegraDeNegocioException("O mini currículo pode ter no máximo 1.000 caracteres.");
+        }
+        if (!link.isEmpty() && (link.length() > 300 || !link.matches("^https?://\\S+$"))) {
+            throw new RegraDeNegocioException("O link precisa começar com http:// ou https:// (até 300 caracteres).");
+        }
+        // vazio vira "" (e não nulo) para a ficha deste projeto ficar mesmo sem o texto, sem cair no da pessoa
+        alvo.definirFicha(vazioOuTexto(mini, alvo.getMiniCurriculoDaPessoa()), vazioOuTexto(link, alvo.getLinkPortfolioDaPessoa()));
+        historico.registrar(projeto, emailLogado, "ajustou a ficha técnica de " + alvo.getNome() + " neste projeto",
+                alvo.getContato() != null ? Visibilidade.AUTOR : Visibilidade.TODOS);
+    }
+
+    /** Vazio igual ao vazio da pessoa = nada a guardar; vazio quando a pessoa tem texto = "" (apagar só aqui). */
+    private static String vazioOuTexto(String digitado, String daPessoa) {
+        if (!digitado.isEmpty()) return digitado;
+        return daPessoa == null || daPessoa.isBlank() ? daPessoa : "";
+    }
+
     // ---------- regras de quem pode ----------
 
-    /** Quem mexe nas funções: o criador (de qualquer pessoa visível a ele) ou o gestor dono do contato. */
+    /** Quem mexe nas funções: criador ou gerente, de qualquer pessoa da equipe que ele enxerga. */
     private Integrante integranteEditavel(Projeto projeto, Long integranteId, Long eu) {
         Integrante alvo = projeto.integrante(integranteId)
                 .orElseThrow(() -> new RegraDeNegocioException("Esta pessoa não está neste projeto."));
@@ -199,7 +262,7 @@ public class EquipeService {
         if (contatoDeOutro) {
             throw new RegraDeNegocioException("Esta pessoa não está neste projeto.");
         }
-        boolean pode = projeto.temPapel(eu, Papel.CRIADOR) || (alvo.ehContatoDe(eu) && projeto.ehGestor(eu));
+        boolean pode = projeto.ehGestor(eu);
         if (!pode) {
             throw new SemPermissaoException("Você não pode mudar as funções desta pessoa.");
         }
@@ -209,7 +272,7 @@ public class EquipeService {
     private Projeto criadorDe(Long projetoId, String emailLogado) {
         Projeto projeto = projetos.buscar(projetoId, emailLogado);
         if (!projetos.podeEditar(projeto, emailLogado)) {
-            throw new SemPermissaoException("Só o criador do projeto pode mexer na equipe.");
+            throw new SemPermissaoException("Só o proprietário do projeto pode mexer na equipe.");
         }
         return projeto;
     }
@@ -217,7 +280,7 @@ public class EquipeService {
     private Projeto gestorDe(Long projetoId, String emailLogado) {
         Projeto projeto = projetos.buscar(projetoId, emailLogado);
         if (!projetos.ehGestor(projeto, emailLogado)) {
-            throw new SemPermissaoException("Só o criador e os gerentes podem montar a equipe.");
+            throw new SemPermissaoException("Só o proprietário e os gestores podem montar a equipe.");
         }
         return projeto;
     }

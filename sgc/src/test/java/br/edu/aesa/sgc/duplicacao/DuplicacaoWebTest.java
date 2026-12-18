@@ -105,17 +105,13 @@ class DuplicacaoWebTest {
 
     @Test
     @WithMockUser("bruno@teste.com")
-    void gerenteDuplicaEViraCriadorEOCriadorAntigoViraGerente() throws Exception {
+    void gerenteNaoDuplicaSoOCriador() throws Exception {
         mvc.perform(post("/projetos/" + original.getId() + "/duplicar").with(csrf())
                         .param("nome", "Cópia do Bruno").param("copiarEquipe", "true"))
-                .andExpect(status().is3xxRedirection());
-
-        Projeto copia = comEquipe(copiaDe(bruno), bruno);
-        assertTrue(copia.temPapel(bruno.getId(), Papel.CRIADOR));
-        assertFalse(copia.temPapel(bruno.getId(), Papel.GERENTE));
-        assertTrue(copia.temPapel(ana.getId(), Papel.GERENTE));
-        assertFalse(copia.temPapel(ana.getId(), Papel.CRIADOR));
-        assertTrue(copia.temPapel(carla.getId(), Papel.COLABORADOR));
+                .andExpect(status().isForbidden());
+        assertEquals(1, projetos.findDoUsuario(bruno.getId()).size());
+        mvc.perform(get("/projetos/" + original.getId()))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("/duplicar"))));
     }
 
     @Test

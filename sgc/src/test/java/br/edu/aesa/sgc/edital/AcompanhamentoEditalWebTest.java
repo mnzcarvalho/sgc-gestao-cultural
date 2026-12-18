@@ -63,7 +63,7 @@ class AcompanhamentoEditalWebTest {
     @WithMockUser("ana@teste.com")
     void editalNovoComecaComoInteresse() throws Exception {
         assertEquals(StatusInscricao.INTERESSE, editais.findById(edital.getId()).orElseThrow().getStatus());
-        mvc.perform(get("/editais/" + edital.getId()))
+        mvc.perform(get(edital.getEndereco()))
                 .andExpect(content().string(containsString("Preparando inscrição")));
     }
 
@@ -75,7 +75,7 @@ class AcompanhamentoEditalWebTest {
                         .param("proximaData", hoje.plusDays(3).toString()))
                 .andExpect(flash().attributeExists("msg"));
         assertEquals("Visita técnica", editais.findById(edital.getId()).orElseThrow().getProximaEtapa());
-        mvc.perform(get("/editais/" + edital.getId()))
+        mvc.perform(get(edital.getEndereco()))
                 .andExpect(content().string(containsString("<option value=\"OUTRA\" selected=\"selected\">")))
                 .andExpect(content().string(containsString("value=\"Visita técnica\"")));
 
@@ -91,13 +91,13 @@ class AcompanhamentoEditalWebTest {
         mvc.perform(post("/editais/" + edital.getId() + "/acompanhar").with(csrf())
                         .param("status", "INSCRITO").param("proximaEtapa", "Resultado preliminar")
                         .param("proximaData", hoje.plusDays(3).toString()))
-                .andExpect(redirectedUrl("/editais/" + edital.getId()))
+                .andExpect(redirectedUrl(edital.getEndereco()))
                 .andExpect(flash().attributeExists("msg"));
         Edital e = editais.findById(edital.getId()).orElseThrow();
         assertEquals(StatusInscricao.INSCRITO, e.getStatus());
         assertEquals("Resultado preliminar", e.getProximaEtapa());
 
-        mvc.perform(get("/historico")).andExpect(content().string(containsString("para Inscrito")));
+        mvc.perform(get("/projetos/" + projeto.getId() + "/historico")).andExpect(content().string(containsString("para Inscrito")));
         mvc.perform(get("/projetos/" + projeto.getId() + "/editais"))
                 .andExpect(content().string(containsString("Resultado preliminar")));
     }

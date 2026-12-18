@@ -35,6 +35,11 @@ public class Evento {
     @Column(nullable = false, length = 20)
     private Visibilidade visibilidade;
 
+    /** Nulo nos registros antigos; aí o assunto é deduzido do texto. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Assunto assunto;
+
     protected Evento() {
         // exigido pelo JPA
     }
@@ -45,6 +50,11 @@ public class Evento {
         this.descricao = descricao.length() > TAMANHO_DESCRICAO ? descricao.substring(0, TAMANHO_DESCRICAO) : descricao;
         this.quando = quando;
         this.visibilidade = visibilidade;
+        this.assunto = Assunto.deduzir(this.descricao);
+    }
+
+    void definirAssunto(Assunto assunto) {
+        this.assunto = assunto;
     }
 
     public Long getId() { return id; }
@@ -53,5 +63,6 @@ public class Evento {
     public String getDescricao() { return descricao; }
     public LocalDateTime getQuando() { return quando; }
     public Visibilidade getVisibilidade() { return visibilidade; }
+    public Assunto getAssunto() { return assunto != null ? assunto : Assunto.deduzir(descricao); }
     public boolean isRestrito() { return visibilidade != Visibilidade.TODOS; }
 }

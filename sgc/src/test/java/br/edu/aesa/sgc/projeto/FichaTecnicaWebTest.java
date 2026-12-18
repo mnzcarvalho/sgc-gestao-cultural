@@ -64,7 +64,7 @@ class FichaTecnicaWebTest {
                 .andExpect(content().string(containsString("Produtora cultural em Recife desde 2015.")))
                 .andExpect(content().string(containsString("Festival de Inverno de Garanhuns")))
                 .andExpect(content().string(containsString("https://ze.exemplo.com")))
-                .andExpect(content().string(containsString("A própria pessoa escreve em Minha conta.")));   // Bruno sem currículo
+                .andExpect(content().string(containsString("Escreva pelo lápis.")));   // Bruno sem currículo
     }
 
     @Test
@@ -85,7 +85,7 @@ class FichaTecnicaWebTest {
     void editarContatoGuardaMiniCurriculo() throws Exception {
         mvc.perform(post("/contatos/" + ze.getId()).with(csrf()).param("nome", "Zé Cinegrafista")
                         .param("miniCurriculo", "Novo texto.").param("linkPortfolio", ""))
-                .andExpect(redirectedUrl("/pessoas"));
+                .andExpect(redirectedUrl("/pessoas/perfil/" + ze.getId()));
         Contato c = contatos.findById(ze.getId()).orElseThrow();
         assertEquals("Novo texto.", c.getMiniCurriculo());
         assertNull(c.getLinkPortfolio());
@@ -98,7 +98,7 @@ class FichaTecnicaWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Zé Cinegrafista"))))
                 .andExpect(content().string(not(containsString("Garanhuns"))))
-                .andExpect(content().string(containsString("Escrever o meu")));
+                .andExpect(content().string(containsString("Sem mini currículo.")));
     }
 
     @Test

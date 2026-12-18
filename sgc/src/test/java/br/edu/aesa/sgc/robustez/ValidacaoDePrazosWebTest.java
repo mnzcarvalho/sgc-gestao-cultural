@@ -191,7 +191,7 @@ class ValidacaoDePrazosWebTest {
 
         mvc.perform(post("/editais/" + e.getId()).with(csrf())
                         .param("nome", "Edital renomeado").param("prazoInscricao", antiga.toString()))
-                .andExpect(redirectedUrl("/editais/" + e.getId()));
+                .andExpect(redirectedUrl(e.getEndereco()));
         Edital salvo = editais.findById(e.getId()).orElseThrow();
         assertEquals("Edital renomeado", salvo.getNome());
         assertEquals(antiga, salvo.getPrazoInscricao());

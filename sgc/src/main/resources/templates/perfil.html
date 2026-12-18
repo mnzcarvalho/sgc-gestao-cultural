@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<!--/* Perfil de uma pessoa sem login: documentos gerais e quais deles entram em cada projeto. */-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(${ficha.nome}, 'pessoas', ~{::main})}">
+<body>
+<main th:with="SP=${T(br.edu.aesa.sgc.comum.SituacaoPrazo)}, temDocs=${!#lists.isEmpty(gerais)}, temProjetos=${!#lists.isEmpty(noProjetos)}">
+    <p class="migalha"><a th:href="@{/pessoas}">← Pessoas</a></p>
+    <div class="barra">
+        <div>
+            <h1 th:text="${ficha.nome}">Nome da pessoa</h1>
+            <p class="subtitulo">Perfil cadastrado por você: a pessoa não tem login e só você a vê.</p>
+        </div>
+        <div class="acoes">
+            <a class="botao sec" th:href="@{/contatos/{id}/editar(id=${ficha.contatoId})}">Editar dados</a>
+        </div>
+    </div>
+
+    <ul class="dados-pessoa" th:if="${ficha.email != null or ficha.telefone != null or ficha.observacao != null}">
+        <li th:if="${ficha.email != null}"><span class="rotulo">E-mail</span> <a th:href="'mailto:' + ${ficha.email}" th:text="${ficha.email}">email</a></li>
+        <li th:if="${ficha.telefone != null}"><span class="rotulo">Telefone</span> <span class="data" th:text="${ficha.telefone}">telefone</span></li>
+        <li th:if="${ficha.observacao != null}"><span class="rotulo">Observações</span> <span th:text="${ficha.observacao}">obs</span></li>
+    </ul>
+
+    <!-- Como funciona: dois passos, com o andamento de cada um -->
+    <ol class="passos-perfil" aria-label="Como funciona">
+        <li th:classappend="${temDocs} ? 'feito'">
+            <span class="passo-n" aria-hidden="true" th:text="${temDocs} ? '✓' : '1'">1</span>
+            <div>
+                <b>Guarde os documentos</b>
+                <span th:text="${temDocs} ? (${#lists.size(gerais)} == 1 ? '1 documento guardado no perfil.' : ${#lists.size(gerais)} + ' documentos guardados no perfil.')
+                                          : 'Envie cada um uma vez só, aqui no perfil.'">Envie cada um uma vez só.</span>
+            </div>
+        </li>
+        <li th:classappend="${!#maps.isEmpty(uso)} ? 'feito'">
+            <span class="passo-n" aria-hidden="true" th:text="${!#maps.isEmpty(uso)} ? '✓' : '2'">2</span>
+            <div>
+                <b>Escolha onde cada um entra</b>
+                <span th:text="${temProjetos} ? 'Em cada projeto, marque os documentos e clique em Salvar.'
+                                              : 'Coloque a pessoa na equipe de um projeto para escolher.'">Marque e salve.</span>
+            </div>
+        </li>
+    </ol>
+
+    <!-- 01 Documentos gerais -->
+    <section id="documentos">
+        <div class="secao-titulo">
+            <h2><span class="indice" aria-hidden="true">01</span>Documentos</h2>
+            <button class="botao pequeno" type="button" data-alterna="painel-envio"
+                    th:attr="aria-expanded=${!temDocs}" aria-controls="painel-envio">+ Adicionar documento</button>
+        </div>
+
+        <!-- Envio -->
+        <div class="cartao painel-envio" id="painel-envio" th:hidden="${temDocs}">
+            <form method="post" enctype="multipart/form-data" th:action="@{/pessoas/perfil/{id}/documentos(id=${ficha.contatoId})}">
+                <label class="soltar" for="novo-arq">
+                    <input id="novo-arq" type="file" name="arquivo" required data-soltar
+                           accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.odt,.xls,.xlsx,.txt">
+                    <span class="soltar-icone" aria-hidden="true">↑</span>
+                    <span class="soltar-texto"><b>Escolha o arquivo</b> ou arraste até aqui</span>
+                    <span class="soltar-dica" data-soltar-nome>PDF, imagem, Word, Excel ou texto · até 10 MB</span>
+                </label>
+                <div class="envio-campos">
+                    <div class="campo"><label for="nova-cat">Que documento é este?</label>
+                        <select id="nova-cat" name="categoriaId" required>
+                            <option value="" selected disabled>Escolha a categoria</option>
+                            <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}">RG</option>
+                        </select></div>
+                    <div class="campo"><label for="nova-val">Válido até <span class="opcional">(se tiver)</span></label>
+                        <input id="nova-val" type="date" name="validade"></div>
+                    <div class="envio-botoes">
+                        <button class="botao sec" type="button" data-alterna="painel-envio" th:if="${temDocs}">Cancelar</button>
+                        <button class="botao" type="submit">Guardar no perfil</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="vazio" th:unless="${temDocs}">Nenhum documento ainda. Comece pelo RG, CPF ou currículo da pessoa.</div>
+
+        <ul class="docs-perfil" th:if="${temDocs}">
+            <li class="doc-item" th:each="g : ${gerais}" th:with="d=${g.documento}, projetosDoDoc=${uso.get(g.documento.id)}">
+                <span class="doc-tipo" th:text="${d.extensao}" aria-hidden="true">PDF</span>
+                <div class="doc-info">
+                    <b th:text="${d.tipo}">RG</b>
+                    <span class="doc-arquivo">
+                        <span th:text="${d.nomeOriginal}">rg.pdf</span> ·
+                        <span th:text="'enviado em ' + ${#temporals.format(d.enviadoEm, 'dd/MM/yyyy')}">enviado em</span>
+                    </span>
+                    <span class="doc-uso" th:if="${projetosDoDoc != null}">
+                        Incluído em
+                        <th:block th:each="p, st : ${projetosDoDoc}"><a th:href="'#projeto-' + ${p.id}" th:text="${p.nome}">Projeto</a><th:block th:unless="${st.last}">, </th:block></th:block>
+                    </span>
+                    <span class="doc-uso nenhum" th:if="${projetosDoDoc == null and temProjetos}">Ainda não está em nenhum projeto</span>
+                </div>
+                <div class="doc-prazo">
+                    <span class="selo" th:if="${g.situacao != SP.SEM_PRAZO}" th:classappend="${g.situacao.css}" th:text="${g.situacao.rotulo}">Em dia</span>
+                    <span class="data" th:if="${d.validade != null}" th:text="'até ' + ${#temporals.format(d.validade, 'dd/MM/yyyy')}">até</span>
+                    <span class="data" th:if="${d.validade == null}">sem validade</span>
+                </div>
+                <div class="doc-acoes">
+                    <a class="botao sec pequeno" th:href="@{/pessoas/perfil/documentos/{id}/arquivo(id=${d.id})}" target="_blank" rel="noopener"
+                       th:attr="aria-label='Visualizar ' + ${d.tipo} + ' (abre em nova aba)'">Visualizar <span aria-hidden="true">↗</span></a>
+                    <button class="botao sec pequeno" type="button" aria-expanded="false"
+                            th:attr="data-alterna='editar-' + ${d.id}, aria-controls='editar-' + ${d.id}, aria-label='Editar ' + ${d.tipo}">Editar</button>
+                    <form method="post" th:action="@{/pessoas/perfil/{p}/documentos/{doc}/excluir(p=${ficha.contatoId}, doc=${d.id})}"
+                          th:attr="data-confirmar=${projetosDoDoc != null}
+                              ? 'Excluir ' + ${d.tipo} + '? Ele vai para a lixeira por 10 dias e sai dos projetos em que está incluído (volta para eles se você restaurar).'
+                              : 'Excluir ' + ${d.tipo} + '? Ele vai para a lixeira por 10 dias e pode ser restaurado.'">
+                        <button class="botao-x" type="submit" th:attr="aria-label='Excluir ' + ${d.tipo}, title='Excluir ' + ${d.tipo}">×</button>
+                    </form>
+                </div>
+
+                <div class="doc-edicao" th:id="${'editar-' + d.id}" hidden>
+                    <form class="doc-edicao-form" method="post" enctype="multipart/form-data"
+                          th:action="@{/pessoas/perfil/{p}/documentos/{doc}(p=${ficha.contatoId}, doc=${d.id})}"
+                          th:attr="data-confirmar-se-arquivo='Substituir o arquivo de ' + ${d.tipo} + '? O arquivo atual (' + ${d.nomeOriginal} + ') vai para a lixeira por 10 dias' + (${projetosDoDoc != null} ? ' e o novo entra no lugar dele nos projetos.' : '.'), data-confirmar-botao='Substituir'">
+                        <div class="linha">
+                            <div class="campo"><label th:for="${'cat-' + d.id}">Categoria</label>
+                                <select th:id="${'cat-' + d.id}" name="categoriaId" required>
+                                    <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}" th:selected="${c.id == d.categoria.id}">RG</option>
+                                </select></div>
+                            <div class="campo"><label th:for="${'val-' + d.id}">Válido até</label>
+                                <input th:id="${'val-' + d.id}" type="date" name="validade" th:value="${d.validade}"></div>
+                        </div>
+                        <label class="soltar soltar-mini" th:for="${'troca-' + d.id}">
+                            <input th:id="${'troca-' + d.id}" type="file" name="arquivo" data-soltar
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.odt,.xls,.xlsx,.txt">
+                            <span class="soltar-icone" aria-hidden="true">↑</span>
+                            <span class="soltar-texto"><b>Enviar novo arquivo</b> ou arraste até aqui</span>
+                            <span class="soltar-dica" data-soltar-nome>Opcional · o atual vai para a lixeira</span>
+                        </label>
+                        <div class="doc-edicao-botoes">
+                            <button class="botao sec pequeno" type="button" data-desfaz-edicao
+                                    th:attr="data-alterna='editar-' + ${d.id}">Cancelar</button>
+                            <button class="botao pequeno" type="submit">Salvar alterações</button>
+                        </div>
+                    </form>
+                    <div class="doc-edicao-rodape">
+                        <p class="suave" th:if="${projetosDoDoc != null}">As mudanças valem também nos projetos em que ele está incluído.</p>
+                    </div>
+                </div>
+            </li>
+        </ul>
+
+        <p class="lixeira-link" th:if="${naLixeira > 0}">
+            <a class="link-texto" th:href="@{/lixeira}"
+               th:text="${naLixeira == 1} ? '1 documento deste perfil está na lixeira →' : ${naLixeira} + ' documentos deste perfil estão na lixeira →'">Lixeira</a>
+        </p>
+    </section>
+
+    <!-- Aviso com "Desfazer" logo depois de excluir (some em 5 segundos) -->
+    <div class="desfazer" th:if="${desfazer != null}" data-desfazer="5" role="status">
+        <span>Documento enviado para a lixeira.</span>
+        <form method="post" th:action="@{/pessoas/perfil/{p}/documentos/{doc}/restaurar(p=${ficha.contatoId}, doc=${desfazer})}">
+            <button type="submit">Desfazer</button>
+        </form>
+        <span class="desfazer-tempo" aria-hidden="true"></span>
+    </div>
+
+    <!-- 02 Projetos: marcar os documentos que entram em cada um -->
+    <section id="projetos">
+        <div class="secao-titulo">
+            <h2><span class="indice" aria-hidden="true">02</span>Documentos em cada projeto</h2>
+        </div>
+        <div class="vazio" th:unless="${temProjetos}">
+            Esta pessoa ainda não está em nenhum projeto. Coloque-a na equipe pela página do projeto.
+        </div>
+
+        <article class="cartao proj-docs" th:each="n : ${noProjetos}" th:id="${'projeto-' + n.projeto.id}"
+                 th:with="total=${#lists.size(gerais)}, marcados=${#sets.size(n.incluidos)}">
+            <header class="proj-docs-topo">
+                <div>
+                    <span class="rotulo">Projeto</span>
+                    <h3><a th:href="@{/projetos/{id}(id=${n.projeto.id})}" th:text="${n.projeto.nome}">Projeto</a></h3>
+                </div>
+                <div class="proj-contagem" th:if="${temDocs}">
+                    <span><b data-contagem th:text="${marcados}">0</b> de <span th:text="${total}">0</span> incluídos</span>
+                    <span class="progresso" aria-hidden="true"><span data-progresso
+                          th:style="'width:' + ${marcados * 100 / total} + '%'"></span></span>
+                </div>
+            </header>
+
+            <p class="suave" th:unless="${temDocs}">
+                Primeiro <a href="#documentos">guarde documentos no perfil</a>; depois é só marcar quais entram aqui.
+            </p>
+
+            <form method="post" th:if="${temDocs}" data-inclusoes
+                  th:action="@{/pessoas/perfil/{p}/projetos/{proj}(p=${ficha.contatoId}, proj=${n.projeto.id})}">
+                <fieldset class="escolha-docs">
+                    <legend class="so-leitor" th:text="'Documentos incluídos em ' + ${n.projeto.nome}">Documentos</legend>
+                    <label class="escolha" th:each="g : ${gerais}" th:with="d=${g.documento}">
+                        <input type="checkbox" name="documentos" th:value="${d.id}" th:checked="${n.incluidos.contains(d.id)}">
+                        <span class="doc-tipo" aria-hidden="true" th:text="${d.extensao}">PDF</span>
+                        <span class="escolha-info">
+                            <b th:text="${d.tipo}">RG</b>
+                            <span class="doc-arquivo" th:text="${d.nomeOriginal}">rg.pdf</span>
+                        </span>
+                        <span class="selo" th:if="${g.situacao == SP.VENCIDO or g.situacao == SP.PROXIMO}"
+                              th:classappend="${g.situacao.css}" th:text="${g.situacao.rotulo}">Vencido</span>
+                        <span class="escolha-estado" aria-hidden="true"><span class="sim">Incluído</span><span class="nao">Não incluído</span></span>
+                    </label>
+                </fieldset>
+                <footer class="proj-docs-rodape">
+                    <div class="atalhos" th:if="${total > 1}">
+                        <button type="button" class="link-texto" data-marcar="todos">Marcar todos</button>
+                        <span aria-hidden="true">·</span>
+                        <button type="button" class="link-texto" data-marcar="nenhum">Desmarcar todos</button>
+                    </div>
+                    <button class="botao sec pequeno" type="button" data-cancelar hidden>Cancelar</button>
+                    <button class="botao pequeno" type="submit" data-salvar>Salvar</button>
+                </footer>
+            </form>
+
+            <div class="diretos" th:unless="${#lists.isEmpty(n.diretos)}">
+                <h4>Enviados direto neste projeto</h4>
+                <p class="suave">Estes não estão na lista do perfil. Leve-os para lá para reaproveitar em outros projetos.</p>
+                <ul class="docs-perfil compacto">
+                    <li class="doc-item" th:each="i : ${n.diretos}" th:with="d=${i.documento}">
+                        <span class="doc-tipo" aria-hidden="true" th:text="${d.extensao}">PDF</span>
+                        <div class="doc-info">
+                            <b th:text="${d.tipo}">RG</b>
+                            <a class="doc-arquivo" th:href="@{/documentos/{id}/arquivo(id=${d.id})}" th:text="${d.nomeOriginal}">rg.pdf</a>
+                        </div>
+                        <div class="doc-prazo">
+                            <span class="selo" th:if="${i.situacao != SP.SEM_PRAZO}" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Em dia</span>
+                        </div>
+                        <form class="doc-acoes" method="post" th:action="@{/pessoas/perfil/{p}/tornar-geral/{doc}(p=${ficha.contatoId}, doc=${d.id})}">
+                            <button class="botao sec pequeno" type="submit">Levar para o perfil</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </article>
+    </section>
+
+    <!-- 03 Já participou -->
+    <section>
+        <h2><span class="indice" aria-hidden="true">03</span>Já participou</h2>
+        <p class="vazio" th:if="${#lists.isEmpty(ficha.anteriores)}">Nenhum projeto concluído ou deixado.</p>
+        <ul class="lista-projetos-pessoa" th:unless="${#lists.isEmpty(ficha.anteriores)}">
+            <li th:each="p : ${ficha.anteriores}">
+                <a th:href="@{/projetos/{id}(id=${p.projetoId})}" th:text="${p.projetoNome}">Projeto</a>
+                <span class="selo" th:classappend="${p.motivo.name() == 'CONCLUIDO'} ? 'ok'" th:text="${p.motivo.rotulo}">Concluído</span>
+                <span class="data" th:if="${p.saiuEm != null}" th:text="'em ' + ${#temporals.format(p.saiuEm, 'dd/MM/yyyy')}">em</span>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

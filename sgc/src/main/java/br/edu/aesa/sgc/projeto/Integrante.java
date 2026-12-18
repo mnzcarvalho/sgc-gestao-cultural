@@ -47,6 +47,13 @@ public class Integrante {
     /** Ordem na tabela da equipe (escolhida arrastando). Nulo = vai para o fim, por ordem de entrada. */
     private Integer posicao;
 
+    /** Ficha técnica só deste projeto (escrita pelo criador ou por um gerente). Nulo = vale o texto da própria pessoa. */
+    @Column(name = "mini_curriculo_no_projeto", length = 1000)
+    private String miniCurriculoNoProjeto;
+
+    @Column(name = "link_portfolio_no_projeto", length = 300)
+    private String linkPortfolioNoProjeto;
+
     protected Integrante() {
         // exigido pelo JPA
     }
@@ -91,8 +98,24 @@ public class Integrante {
     public String getEmail() { return usuario != null ? usuario.getEmail() : contato.getEmail(); }
     public String getTelefone() { return contato != null ? contato.getTelefone() : null; }
     public String getObservacao() { return contato != null ? contato.getObservacao() : null; }
-    public String getMiniCurriculo() { return usuario != null ? usuario.getMiniCurriculo() : contato.getMiniCurriculo(); }
-    public String getLinkPortfolio() { return usuario != null ? usuario.getLinkPortfolio() : contato.getLinkPortfolio(); }
+    /** O que vai na ficha deste projeto: o texto escrito para ele, ou o da própria pessoa. */
+    public String getMiniCurriculo() { return miniCurriculoNoProjeto != null ? miniCurriculoNoProjeto : getMiniCurriculoDaPessoa(); }
+    public String getLinkPortfolio() { return linkPortfolioNoProjeto != null ? linkPortfolioNoProjeto : getLinkPortfolioDaPessoa(); }
+    public String getMiniCurriculoDaPessoa() { return usuario != null ? usuario.getMiniCurriculo() : contato.getMiniCurriculo(); }
+    public String getLinkPortfolioDaPessoa() { return usuario != null ? usuario.getLinkPortfolio() : contato.getLinkPortfolio(); }
+    /** Verdadeiro se a ficha desta pessoa foi ajustada só para este projeto. */
+    public boolean isFichaDoProjeto() { return miniCurriculoNoProjeto != null || linkPortfolioNoProjeto != null; }
+
+    /** Guarda a ficha só neste projeto; o que for igual ao texto da pessoa não é guardado (continua acompanhando o dela). */
+    void definirFicha(String mini, String link) {
+        this.miniCurriculoNoProjeto = java.util.Objects.equals(mini, getMiniCurriculoDaPessoa()) ? null : mini;
+        this.linkPortfolioNoProjeto = java.util.Objects.equals(link, getLinkPortfolioDaPessoa()) ? null : link;
+    }
+
+    void voltarFichaDaPessoa() {
+        this.miniCurriculoNoProjeto = null;
+        this.linkPortfolioNoProjeto = null;
+    }
     public Set<Opcao> getFuncoes() { return funcoes; }
     public Integer getPosicao() { return posicao; }
 

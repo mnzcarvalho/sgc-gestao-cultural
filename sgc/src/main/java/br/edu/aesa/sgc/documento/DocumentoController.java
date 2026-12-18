@@ -39,6 +39,7 @@ public class DocumentoController {
                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validade,
                          @RequestParam MultipartFile arquivo,
                          @RequestParam(required = false) Long contato,
+                         @RequestParam(required = false) Long colega,
                          Authentication auth, RedirectAttributes flash) {
         try {
             service.enviar(id, donoId, categoriaId, validade, arquivo, auth.getName());
@@ -46,7 +47,7 @@ public class DocumentoController {
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
         }
-        return contato != null ? paraContato(contato) : "redirect:/projetos/" + id + "/documentos";
+        return voltar(contato, colega, id, "redirect:/projetos/" + id + "/documentos");
     }
 
     @GetMapping("/documentos/{docId}/arquivo")
@@ -83,30 +84,47 @@ public class DocumentoController {
     @PostMapping("/documentos/{docId}")
     public String salvar(@PathVariable Long docId, @RequestParam(required = false) Long categoriaId,
                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validade,
+                         @RequestParam(required = false) MultipartFile arquivo,
                          @RequestParam(required = false) Long contato,
+                         @RequestParam(required = false) Long colega,
                          Authentication auth, RedirectAttributes flash) {
         Long projetoId = service.buscar(docId, auth.getName()).getProjeto().getId();
         try {
-            service.editar(docId, categoriaId, validade, auth.getName());
-            flash.addFlashAttribute("msg", "Documento atualizado.");
+            if (arquivo != null && !arquivo.isEmpty()) {
+                service.novaVersao(docId, categoriaId, validade, arquivo, auth.getName());
+                flash.addFlashAttribute("msg", "Novo arquivo enviado. O anterior ficou guardado como versão anterior.");
+            } else {
+                service.editar(docId, categoriaId, validade, auth.getName());
+                flash.addFlashAttribute("msg", "Documento atualizado.");
+            }
         } catch (RegraDeNegocioException e) {
             flash.addFlashAttribute("erro", e.getMessage());
-            return contato != null ? paraContato(contato) : "redirect:/documentos/" + docId + "/editar";
+            return voltar(contato, colega, projetoId, "redirect:/documentos/" + docId + "/editar");
         }
-        return contato != null ? paraContato(contato) : "redirect:/projetos/" + projetoId + "/documentos";
+        return voltar(contato, colega, projetoId, "redirect:/projetos/" + projetoId + "/documentos");
     }
 
     @PostMapping("/documentos/{docId}/excluir")
     public String excluir(@PathVariable Long docId, @RequestParam(required = false) Long contato,
+                          @RequestParam(required = false) Long colega,
                           Authentication auth, RedirectAttributes flash) {
         Long projetoId = service.buscar(docId, auth.getName()).getProjeto().getId();
         service.excluir(docId, auth.getName());
         flash.addFlashAttribute("msg", "Documento excluído.");
-        return contato != null ? paraContato(contato) : "redirect:/projetos/" + projetoId + "/documentos";
+        return voltar(contato, colega, projetoId, "redirect:/projetos/" + projetoId + "/documentos");
     }
 
-    /** Volta para a página da pessoa da agenda (só um número na rota; nunca um endereço externo). */
-    private static String paraContato(Long contatoId) {
-        return "redirect:/contatos/" + contatoId + "/editar#documentos";
+    /**
+     * Quem mexeu no documento pela página de uma pessoa volta para ela: o perfil (pessoa cadastrada por quem
+     * está logado) ou a página da pessoa com login dentro do projeto. Só números entram na rota.
+     */
+    private static String voltar(Long contato, Long colega, Long projetoId, String padrao) {
+        if (contato != null) {
+            return "redirect:/pessoas/perfil/" + contato + "#projetos";
+        }
+        if (colega != null) {
+            return "redirect:/projetos/" + projetoId + "/pessoas/" + colega + "#documentos";
+        }
+        return padrao;
     }
 }

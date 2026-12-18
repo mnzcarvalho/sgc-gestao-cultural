@@ -14,7 +14,6 @@
         <div class="acoes nao-imprimir">
             <a class="botao sec" th:href="@{/projetos/{id}/orcamento.csv(id=${p.projeto.id})}">Baixar planilha (CSV)</a>
             <button class="botao sec" type="button" onclick="window.print()">Imprimir</button>
-            <a class="botao sec" th:href="@{/projetos/{id}(id=${p.projeto.id})}">Voltar ao projeto</a>
         </div>
     </div>
 
@@ -97,7 +96,7 @@
                     <div class="acoes">
                         <a class="botao sec pequeno" th:href="@{/orcamento/itens/{id}/editar(id=${i.id})}">Editar</a>
                         <form method="post" th:action="@{/orcamento/itens/{id}/excluir(id=${i.id})}"
-                              onsubmit="return confirm('Tirar este item do orçamento?')">
+                              data-confirmar="Tirar este item do orçamento?">
                             <button class="botao perigo pequeno" type="submit">Tirar</button>
                         </form>
                     </div>
@@ -136,7 +135,7 @@
         </datalist>
         <button class="botao" type="submit">Incluir</button>
     </form>
-    <p class="ajuda nao-imprimir" th:unless="${p.podeEditar}">Só o criador e os gerentes do projeto alteram o orçamento.</p>
+    <p class="ajuda nao-imprimir" th:unless="${p.podeEditar}">Só o proprietário do projeto altera o orçamento.</p>
 </main>
 </body>
 </html>

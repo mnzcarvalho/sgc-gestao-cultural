@@ -113,13 +113,14 @@ class TarefaWebTest {
 
     @Test
     @WithMockUser("bruno@teste.com")
-    void colaboradorTambemMoveEOBotaoSemScriptVoltaAoQuadro() throws Exception {
-        criar("Som e luz", "A_FAZER");
-        mvc.perform(post("/tarefas/" + tarefa("Som e luz").getId() + "/mover").with(csrf()).param("status", "FEITO"))
-                .andExpect(redirectedUrl("/projetos/" + projeto.getId() + "/tarefas"));
-        Tarefa t = tarefa("Som e luz");
-        assertEquals(StatusTarefa.FEITO, t.getStatus());
-        assertNotNull(t.getConcluidaEm());
+    void outrosNaoMovemNemEditamTarefas() throws Exception {
+        service.criar(projeto.getId(), new TarefaService.Form("Som e luz", null, null, null, StatusTarefa.A_FAZER), "ana@teste.com");
+        Long id = tarefa("Som e luz").getId();
+        mvc.perform(post("/tarefas/" + id + "/mover").with(csrf()).param("status", "FEITO"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/tarefas/" + id + "/editar")).andExpect(status().isForbidden());
+        mvc.perform(post("/tarefas/" + id + "/excluir").with(csrf())).andExpect(status().isForbidden());
+        assertEquals(StatusTarefa.A_FAZER, tarefa("Som e luz").getStatus());
     }
 
     @Test
@@ -183,19 +184,35 @@ class TarefaWebTest {
     }
 
     @Test
-    @WithMockUser("bruno@teste.com")
-    void autorEditaAPropriaTarefaComResponsavelEPrazo() throws Exception {
-        criar("Minha", "A_FAZER");
-        Long anaIntegrante = projetos.findVisivel(projeto.getId(), ana.getId()).orElseThrow()
-                .integranteDoUsuario(ana.getId()).orElseThrow().getId();
-        mvc.perform(post("/tarefas/" + tarefa("Minha").getId()).with(csrf())
-                        .param("titulo", "Minha editada").param("responsavelId", anaIntegrante.toString())
-                        .param("prazo", "2030-01-10").param("status", "FAZENDO"))
+    @WithMockUser("carla@teste.com")
+    void gerenteTambemMontaOQuadro() throws Exception {
+        projeto.adicionarPessoa(carla, Papel.GERENTE);
+        projetos.saveAndFlush(projeto);
+        mvc.perform(post("/projetos/" + projeto.getId() + "/tarefas").with(csrf()).param("titulo", "Da gerente"))
                 .andExpect(redirectedUrl("/projetos/" + projeto.getId() + "/tarefas"));
-        Tarefa t = tarefa("Minha editada");
-        assertEquals("Ana", t.getResponsavel().getNome());
-        assertEquals(java.time.LocalDate.of(2030, 1, 10), t.getPrazo());
-        assertEquals(StatusTarefa.FAZENDO, t.getStatus());
+        Long id = tarefa("Da gerente").getId();
+        mvc.perform(post("/tarefas/" + id + "/mover").with(csrf()).param("status", "FEITO"))
+                .andExpect(redirectedUrl("/projetos/" + projeto.getId() + "/tarefas"));
+        assertEquals(StatusTarefa.FEITO, tarefa("Da gerente").getStatus());
+        mvc.perform(get("/tarefas/" + id + "/editar")).andExpect(status().isOk());
+        mvc.perform(get("/projetos/" + projeto.getId() + "/tarefas"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Nova tarefa")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-quadro=\"sim\"")));   // arrastar ligado
+        mvc.perform(post("/tarefas/" + id + "/excluir").with(csrf())).andExpect(status().is3xxRedirection());
+        assertTrue(tarefas.doProjeto(projeto.getId()).isEmpty());
+    }
+
+    @Test
+    @WithMockUser("bruno@teste.com")
+    void colaboradorNaoCriaTarefas() throws Exception {
+        mvc.perform(post("/projetos/" + projeto.getId() + "/tarefas").with(csrf()).param("titulo", "Minha"))
+                .andExpect(status().isForbidden());
+        assertTrue(tarefas.doProjeto(projeto.getId()).isEmpty());
+        mvc.perform(get("/projetos/" + projeto.getId() + "/tarefas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Nova tarefa"))))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("aqui você acompanha")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("data-quadro"))));
     }
 
     @Test

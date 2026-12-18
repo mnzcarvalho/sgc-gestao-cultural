@@ -14,7 +14,7 @@ import java.text.DecimalFormatSymbols;
 import java.util.*;
 
 /**
- * Planilha orçamentária do projeto. Toda a equipe com login vê; só criador e gerentes mexem.
+ * Planilha orçamentária do projeto. Toda a equipe com login vê; só o criador mexe.
  * Os valores são digitados no jeito brasileiro ("1.234,56") e guardados como número exato (BigDecimal).
  */
 @Service
@@ -52,7 +52,7 @@ public class OrcamentoService {
     @Transactional(readOnly = true)
     public Painel painel(Long projetoId, String emailLogado) {
         Projeto projeto = projetos.buscar(projetoId, emailLogado);
-        boolean gestor = projetos.ehGestor(projeto, emailLogado);
+        boolean gestor = projetos.podeEditar(projeto, emailLogado);   // só o criador altera
         List<ItemOrcamento> todos = itens.findByProjetoIdOrderByEtapaAscPosicaoAscIdAsc(projetoId);
         BigDecimal total = todos.stream().map(ItemOrcamento::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -246,8 +246,8 @@ public class OrcamentoService {
 
     private Projeto gestorDe(Long projetoId, String emailLogado) {
         Projeto projeto = projetos.buscar(projetoId, emailLogado);
-        if (!projetos.ehGestor(projeto, emailLogado)) {
-            throw new SemPermissaoException("Só o criador e os gerentes mexem no orçamento.");
+        if (!projetos.podeEditar(projeto, emailLogado)) {
+            throw new SemPermissaoException("Só o proprietário do projeto mexe no orçamento.");
         }
         return projeto;
     }

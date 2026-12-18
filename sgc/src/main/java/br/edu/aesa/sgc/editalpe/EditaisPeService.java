@@ -289,7 +289,7 @@ public class EditaisPeService {
         LocalDateTime agora = LocalDateTime.now(relogio);
         EditalPublico e = editais.findById(id).orElseThrow(ProjetoNaoEncontradoException::new);
         Set<Long> meusSalvos = salvos.idsSalvos(eu.getId());
-        List<Projeto> meusGestor = projetos.findDoUsuario(eu.getId()).stream().filter(p -> p.ehGestor(eu.getId())).toList();
+        List<Projeto> meusGestor = projetos.findDoUsuario(eu.getId()).stream().filter(p -> p.ehCriador(eu.getId())).toList();
         Set<String> areas = new HashSet<>(e.getListaAreas());
         areas.remove("Outra");
         List<Item> parecidos = editais.ativosTerminandoDesde(agora).stream()
@@ -347,8 +347,8 @@ public class EditaisPeService {
         EditalPublico e = editais.findById(editalId).orElseThrow(ProjetoNaoEncontradoException::new);
         Projeto p = projetos.findVisivel(projetoId == null ? -1L : projetoId, eu.getId())
                 .orElseThrow(() -> new RegraDeNegocioException("Escolha um dos seus projetos."));
-        if (!p.ehGestor(eu.getId())) {
-            throw new RegraDeNegocioException("Só o criador e os gerentes do projeto cadastram editais nele.");
+        if (!p.ehCriador(eu.getId())) {
+            throw new RegraDeNegocioException("Só o proprietário do projeto cadastra editais nele.");
         }
         StringBuilder url = new StringBuilder("/projetos/" + p.getId() + "/editais/novo?origem=" + e.getId());
         return url.toString();

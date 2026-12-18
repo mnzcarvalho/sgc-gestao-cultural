@@ -9,6 +9,11 @@ import java.util.List;
 
 public interface TarefaRepository extends JpaRepository<Tarefa, Long> {
 
+    /** Id e título de cada tarefa: base de "/tarefas/montar-o-palco/editar". */
+    @org.springframework.data.jpa.repository.Query("select t.id, t.titulo from Tarefa t")
+    java.util.List<Object[]> idsETitulos();
+
+
     @Query("select t from Tarefa t left join fetch t.responsavel r left join fetch r.usuario left join fetch r.contato "
             + "where t.projeto.id = :projetoId order by t.status, t.posicao, t.id")
     List<Tarefa> doProjeto(Long projetoId);

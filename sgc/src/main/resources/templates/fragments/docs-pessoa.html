@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!--/*
+  Documentos de uma pessoa, projeto a projeto: só leitura; o lápis de cada um abre a edição e a exclusão.
+    grupos -> lista de DocumentoService.DaPessoa
+    campo  -> 'colega' (pessoa com login, página dentro do projeto): diz para onde voltar depois de salvar
+    pessoa -> id da pessoa nesse campo
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<body>
+<th:block th:fragment="lista(grupos, campo, pessoa)">
+    <div class="cartao docs-projeto" th:each="g : ${grupos}">
+        <div class="secao-titulo">
+            <h3 class="mt-0"><a th:href="@{/projetos/{id}(id=${g.projeto.id})}" th:text="${g.projeto.nome}">Projeto</a></h3>
+            <span class="suave" th:text="${#lists.size(g.itens)} == 1 ? '1 documento' : ${#lists.size(g.itens)} + ' documentos'">0 documentos</span>
+        </div>
+
+        <ul class="lista-docs" th:unless="${#lists.isEmpty(g.itens)}">
+            <li class="doc-leitura" th:each="i : ${g.itens}" th:with="ed=${'doc-editar-' + i.documento.id}">
+                <button class="botao-lapis doc-lapis" type="button" aria-expanded="false"
+                        th:attr="data-alterna=${ed}, aria-controls=${ed}, aria-label='Editar ' + ${i.documento.tipo}, title='Editar'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+                <span class="doc-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>
+                <div class="doc-corpo">
+                    <div class="doc-titulo">
+                        <b class="doc-categoria" th:text="${i.documento.tipo}">RG</b>
+                        <span class="selo" th:classappend="${i.situacao.css}" th:text="${i.situacao.rotulo}">Em dia</span>
+                    </div>
+                    <a class="doc-arquivo" th:href="@{/documentos/{id}/arquivo(id=${i.documento.id})}" th:text="${i.documento.nomeOriginal}">rg.pdf</a>
+                    <p class="doc-meta">
+                        <span th:if="${i.documento.validade != null}" th:text="'Válido até ' + ${#temporals.format(i.documento.validade, 'dd/MM/yyyy')}">Válido até</span>
+                        <span th:unless="${i.documento.validade != null}">Sem validade</span>
+                        <span th:text="'Enviado em ' + ${#temporals.format(i.documento.enviadoEm, 'dd/MM/yyyy')}">Enviado</span>
+                    </p>
+                </div>
+                <div class="doc-edicao" th:id="${ed}" hidden>
+                    <p class="doc-edicao-titulo">Editar documento</p>
+                    <form class="linha" method="post" th:action="@{/documentos/{id}(id=${i.documento.id})}">
+                        <input type="hidden" th:name="${campo}" th:value="${pessoa}">
+                        <div class="campo"><label th:for="${'cat-' + i.documento.id}">Categoria</label>
+                            <select th:id="${'cat-' + i.documento.id}" name="categoriaId" required>
+                                <option th:each="c : ${g.categorias}" th:value="${c.id}" th:text="${c.nome}"
+                                        th:selected="${c.id == i.documento.categoria.id}">RG</option>
+                            </select></div>
+                        <div class="campo"><label th:for="${'val-' + i.documento.id}">Validade</label>
+                            <input th:id="${'val-' + i.documento.id}" type="date" name="validade" th:value="${i.documento.validade}"></div>
+                        <div class="doc-edicao-botoes">
+                            <button class="botao pequeno" type="submit">Salvar</button>
+                            <button class="botao sec pequeno" type="button" th:attr="data-alterna=${ed}">Cancelar</button>
+                        </div>
+                    </form>
+                    <form method="post" th:action="@{/documentos/{id}/excluir(id=${i.documento.id})}"
+                          data-confirmar="Excluir este documento? O arquivo é apagado.">
+                        <input type="hidden" th:name="${campo}" th:value="${pessoa}">
+                        <button class="botao perigo pequeno" type="submit">Excluir</button>
+                    </form>
+                </div>
+            </li>
+        </ul>
+
+        <details class="enviar-doc" th:if="${g.podeEnviar}" th:open="${#lists.isEmpty(g.itens)}">
+            <summary>+ Enviar documento neste projeto</summary>
+            <form class="linha" method="post" enctype="multipart/form-data"
+                  th:action="@{/projetos/{id}/documentos(id=${g.projeto.id})}">
+                <input type="hidden" name="donoId" th:value="${g.integrante.id}">
+                <input type="hidden" th:name="${campo}" th:value="${pessoa}">
+                <div class="campo"><label th:for="${'nova-cat-' + g.projeto.id}">Categoria</label>
+                    <select th:id="${'nova-cat-' + g.projeto.id}" name="categoriaId" required>
+                        <option th:each="c : ${g.categorias}" th:value="${c.id}" th:text="${c.nome}">RG</option>
+                    </select></div>
+                <div class="campo"><label th:for="${'nova-val-' + g.projeto.id}">Validade (opcional)</label>
+                    <input th:id="${'nova-val-' + g.projeto.id}" type="date" name="validade"></div>
+                <div class="campo"><label th:for="${'arq-' + g.projeto.id}">Arquivo (até 10 MB)</label>
+                    <input th:id="${'arq-' + g.projeto.id}" type="file" name="arquivo" required></div>
+                <button class="botao" type="submit">Enviar</button>
+            </form>
+        </details>
+    </div>
+</th:block>
+</body>
+</html>

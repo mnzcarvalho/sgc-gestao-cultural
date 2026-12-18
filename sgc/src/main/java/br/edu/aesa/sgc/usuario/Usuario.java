@@ -38,6 +38,13 @@ public class Usuario {
     @Column(length = 60)
     private String foto;
 
+    /**
+     * Falso enquanto a pessoa não abrir o link enviado ao e-mail do cadastro; até lá o login é recusado.
+     * O padrão do banco é "true" para as contas que já existiam antes da confirmação por e-mail.
+     */
+    @Column(nullable = false, columnDefinition = "boolean default true not null")
+    private boolean emailConfirmado = true;
+
     protected Usuario() {
         // exigido pelo JPA
     }
@@ -47,6 +54,17 @@ public class Usuario {
         this.email = email;
         this.senhaHash = senhaHash;
     }
+
+    /** Conta criada pelo formulário de cadastro: só entra depois de confirmar o e-mail. */
+    public void aguardarConfirmacaoDeEmail() {
+        this.emailConfirmado = false;
+    }
+
+    public void confirmarEmail() {
+        this.emailConfirmado = true;
+    }
+
+    public boolean isEmailConfirmado() { return emailConfirmado; }
 
     public void alterarNome(String novoNome) {
         this.nome = novoNome;

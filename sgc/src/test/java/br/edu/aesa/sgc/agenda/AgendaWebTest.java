@@ -110,7 +110,7 @@ class AgendaWebTest extends BaseAgenda {
 
         mvc.perform(post("/contatos/" + c.getId()).with(csrf()).param("nome", "Zeca Novo")
                         .param("email", "novo@x.com").param("telefone", "").param("observacao", " obs "))
-                .andExpect(redirectedUrl("/pessoas"))
+                .andExpect(redirectedUrl("/pessoas/perfil/" + c.getId()))
                 .andExpect(flash().attributeExists("msg"));
 
         Contato salvo = contatos.findById(c.getId()).orElseThrow();

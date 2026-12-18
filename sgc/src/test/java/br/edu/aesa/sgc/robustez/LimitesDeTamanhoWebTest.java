@@ -190,7 +190,7 @@ class LimitesDeTamanhoWebTest {
         assertEquals(160, email.length());
         mvc.perform(post("/cadastro").with(csrf()).param("nome", x(120)).param("email", email).param("senha", x(72)))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login?cadastrado"));
+                .andExpect(redirectedUrl("/cadastro/confirme"));
         usuarios.flush();
         var salvo = usuarios.findByEmail(email).orElseThrow();
         assertEquals(120, salvo.getNome().length());

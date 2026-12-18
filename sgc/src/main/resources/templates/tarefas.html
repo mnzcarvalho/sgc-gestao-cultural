@@ -11,9 +11,6 @@
                 · arraste os cartões entre as colunas
             </p>
         </div>
-        <div class="acoes">
-            <a class="botao sec" th:href="@{/projetos/{id}(id=${quadro.projeto.id})}">Voltar ao projeto</a>
-        </div>
     </div>
 
     <div class="progresso-faixa" th:with="pg=${quadro.progresso}">
@@ -28,7 +25,7 @@
         </div>
     </div>
 
-    <div class="quadro" data-quadro th:attr="data-projeto=${quadro.projeto.id}">
+    <div class="quadro" th:attr="data-projeto=${quadro.projeto.id}, data-quadro=${quadro.gestor} ? 'sim' : null">
         <section class="coluna" th:each="col : ${quadro.colunas}" th:attr="data-coluna=${col.status}"
                  th:classappend="${'coluna-' + #strings.toLowerCase(col.status)}">
             <header class="coluna-topo">
@@ -50,7 +47,7 @@
                               th:classappend="${c.atrasada} ? 'atrasada'"
                               th:text="${c.atrasada ? 'Atrasada · ' : ''} + ${#temporals.format(c.tarefa.prazo, 'dd/MM')}">12/09</span>
                     </div>
-                    <div class="tarefa-acoes">
+                    <div class="tarefa-acoes" th:if="${quadro.gestor}">
                         <form method="post" th:if="${col.status.anterior() != null}"
                               th:action="@{/tarefas/{id}/mover(id=${c.tarefa.id})}">
                             <input type="hidden" name="status" th:value="${col.status.anterior()}">
@@ -68,7 +65,7 @@
                     </div>
                 </li>
             </ol>
-            <details class="nova-tarefa">
+            <details class="nova-tarefa" th:if="${quadro.gestor}">
                 <summary>+ Nova tarefa</summary>
                 <form method="post" th:action="@{/projetos/{id}/tarefas(id=${quadro.projeto.id})}">
                     <input type="hidden" name="status" th:value="${col.status}">
@@ -86,7 +83,8 @@
             </details>
         </section>
     </div>
-    <p class="ajuda mt-4">Sem mouse? Use as setas ← → de cada cartão. Quem criou a tarefa e os gestores podem editá-la.</p>
+    <p class="ajuda mt-4" th:if="${quadro.gestor}">Sem mouse? Use as setas ← → de cada cartão.</p>
+    <p class="ajuda mt-4" th:unless="${quadro.gestor}">Só o proprietário e os gestores do projeto criam e mexem nas tarefas; aqui você acompanha.</p>
 </main>
 </body>
 </html>

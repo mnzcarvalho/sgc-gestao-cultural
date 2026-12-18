@@ -5,7 +5,7 @@ param([switch]$Atualizar)
 
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$jar = Join-Path $PSScriptRoot 'target\sgc-0.0.1-SNAPSHOT.jar'
+$jar = Join-Path $PSScriptRoot 'target\sgc-1.1.jar'
 
 if ($Atualizar) {
     git -C .. pull --ff-only

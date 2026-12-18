@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!--/* Histórico de um projeto: filtro por assunto, agrupado por dia. */-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina('Histórico', 'projetos', ~{::main})}">
+<body>
+<main th:with="p=${h.projeto}, hoje=${#temporals.createToday()}">
+    <div class="barra">
+        <div>
+            <h1>Histórico</h1>
+            <p class="subtitulo">Quem fez o quê e quando neste projeto. <a th:href="@{/historico}">Ver todos os projetos →</a></p>
+        </div>
+        <span class="selo leve" th:if="${h.arquivadoEm != null}"
+              th:text="'Você arquivou em ' + ${#temporals.format(h.arquivadoEm, 'dd/MM/yyyy')}">Arquivado</span>
+    </div>
+
+    <nav class="filtro-assunto" aria-label="Filtrar por assunto" th:if="${h.total > 0}">
+        <a th:href="@{/projetos/{id}/historico(id=${p.id})}" th:classappend="${h.filtro == null} ? 'ativo'"
+           th:attr="aria-current=${h.filtro == null} ? 'page'">Tudo <span th:text="${h.total}">0</span></a>
+        <th:block th:each="a : ${assuntos}">
+            <a th:if="${h.porAssunto.containsKey(a)}" th:href="@{/projetos/{id}/historico(id=${p.id}, assunto=${a.name()})}"
+               th:classappend="${h.filtro == a} ? 'ativo'" th:attr="aria-current=${h.filtro == a} ? 'page'">
+                <span th:text="${a.rotulo}">Documentos</span> <span th:text="${h.porAssunto.get(a)}">0</span></a>
+        </th:block>
+    </nav>
+
+    <p class="vazio" th:if="${h.total == 0}">Nada registrado neste projeto ainda.</p>
+    <p class="vazio" th:if="${h.total > 0 and h.filtrados == 0}">Nada deste assunto.</p>
+
+    <section class="linha-tempo" th:each="d : ${h.dias}">
+        <h2 class="linha-tempo-dia"
+            th:text="${d.data == hoje} ? 'Hoje' : (${d.data == hoje.minusDays(1)} ? 'Ontem' : ${#temporals.format(d.data, 'dd/MM/yyyy')})">Hoje</h2>
+        <ol>
+            <li th:each="e : ${d.eventos}" th:attr="data-assunto=${e.assunto.name()}">
+                <span class="hora data" th:text="${#temporals.format(e.quando, 'HH:mm')}">10:00</span>
+                <span class="selo assunto" th:classappend="${'assunto-' + #strings.toLowerCase(e.assunto.name())}"
+                      th:text="${e.assunto.rotulo}">Documentos</span>
+                <span class="texto" th:text="${e.descricao}">Ana enviou o RG</span>
+                <span class="selo leve" th:if="${e.visibilidade.name() == 'AUTOR'}" title="Só você vê este registro">só você vê</span>
+                <span class="selo leve" th:if="${e.visibilidade.name() == 'GESTORES'}" title="Só o proprietário e os gestores veem este registro">gestores</span>
+            </li>
+        </ol>
+    </section>
+
+    <p class="mais" th:if="${h.temMais}">
+        <a class="botao sec" th:href="@{/projetos/{id}/historico(id=${p.id}, assunto=${h.filtro != null ? h.filtro.name() : ''}, quantos=${h.mostrando + porPagina})}">
+            Mostrar mais</a>
+        <span class="suave" th:text="'Mostrando ' + ${h.mostrando} + ' de ' + ${h.filtrados}">Mostrando</span>
+    </p>
+</main>
+</body>
+</html>

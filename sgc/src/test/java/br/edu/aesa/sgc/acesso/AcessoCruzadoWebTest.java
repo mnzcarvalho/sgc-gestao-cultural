@@ -105,7 +105,7 @@ class AcessoCruzadoWebTest {
         Long idCarlaEmB = participacaoDeB(carla, Papel.GERENTE).getId();
 
         mvc.perform(post("/projetos/" + a.getId() + "/equipe/" + idCarlaEmB + "/remover").with(csrf()))
-                .andExpect(redirectedUrl("/projetos/" + a.getId()))
+                .andExpect(redirectedUrl("/projetos/" + a.getId() + "/equipe"))
                 .andExpect(flash().attributeExists("erro"));
 
         projetos.flush();
@@ -141,7 +141,7 @@ class AcessoCruzadoWebTest {
         Integrante deCarla = TestesApoio.integrante(recarregarB(), carla);
 
         mvc.perform(get("/projetos/" + a.getId() + "/integrantes/" + deCarla.getId() + "/funcoes"))
-                .andExpect(redirectedUrl("/projetos/" + a.getId()))
+                .andExpect(redirectedUrl("/projetos/" + a.getId() + "/equipe"))
                 .andExpect(flash().attributeExists("erro"));
     }
 
@@ -264,7 +264,7 @@ class AcessoCruzadoWebTest {
     @Test
     @WithMockUser("ana@teste.com")
     void colaboradoraDeBVeOEditalMasNaoEditaNemExclui() throws Exception {
-        String base = "/editais/" + editalB.getId();
+        String base = editalB.getEndereco();
         mvc.perform(get(base)).andExpect(status().isOk());
         mvc.perform(get(base + "/editar")).andExpect(status().isForbidden());
         mvc.perform(post(base + "/excluir").with(csrf())).andExpect(status().isForbidden());

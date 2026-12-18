@@ -5,20 +5,36 @@
 <main>
     <h1>Editar documento</h1>
     <p class="subtitulo">
-        <span th:text="${documento.nomeOriginal}">arquivo.pdf</span> · de <span th:text="${documento.dono.nome}">Pessoa</span>.
-        Para trocar o arquivo, exclua este documento e envie outro.
+        <span th:text="${documento.nomeOriginal}">arquivo.pdf</span> · de <span th:text="${documento.dono.nome}">Pessoa</span>
     </p>
-    <form class="cartao" method="post" th:action="@{/documentos/{id}(id=${documento.id})}">
-        <div class="campo"><label for="categoriaId">Categoria</label>
-            <select id="categoriaId" name="categoriaId" required>
-                <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}"
-                        th:selected="${c.id == documento.categoria.id}">RG</option>
-            </select></div>
-        <div class="campo"><label for="validade">Validade</label>
-            <input id="validade" type="date" name="validade" th:value="${documento.validade}"></div>
+    <form class="cartao editar-documento" method="post" enctype="multipart/form-data"
+          th:action="@{/documentos/{id}(id=${documento.id})}"
+          th:attr="data-confirmar-se-arquivo='Enviar um novo arquivo para ' + ${documento.tipo} + ' de ' + ${documento.dono.nome} + '? Ele passa a ser a versão atual; o arquivo de agora (' + ${documento.nomeOriginal} + ') fica guardado como versão anterior.', data-confirmar-botao='Enviar novo arquivo'">
+        <input type="hidden" name="retorno" th:if="${retornoPara != null}" th:value="${retornoPara}">
+        <div class="editar-documento-grade">
+            <div class="editar-documento-campos">
+                <div class="campo"><label for="categoriaId">Categoria</label>
+                    <select id="categoriaId" name="categoriaId" required>
+                        <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}"
+                                th:selected="${c.id == documento.categoria.id}">RG</option>
+                    </select></div>
+                <div class="campo"><label for="validade">Validade</label>
+                    <input id="validade" type="date" name="validade" th:value="${documento.validade}"></div>
+            </div>
+            <div class="editar-documento-arquivo">
+                <span class="rotulo-campo">Arquivo <span class="opcional">(opcional)</span></span>
+                <label class="soltar" for="arquivo">
+                    <input id="arquivo" type="file" name="arquivo" data-soltar
+                           accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.odt,.xls,.xlsx,.txt">
+                    <span class="soltar-icone" aria-hidden="true">↑</span>
+                    <span class="soltar-texto"><b>Enviar novo arquivo</b> ou arraste até aqui</span>
+                    <span class="soltar-dica" data-soltar-nome>O atual fica guardado como versão anterior · até 10 MB</span>
+                </label>
+            </div>
+        </div>
         <div class="acoes">
             <button class="botao" type="submit">Salvar</button>
-            <a class="botao sec" th:href="@{/projetos/{id}/documentos(id=${documento.projeto.id})}">Cancelar</a>
+            <a class="botao sec" th:href="${retornoPara != null} ? @{${retornoPara}} : @{/projetos/{id}/documentos(id=${documento.projeto.id})}">Cancelar</a>
         </div>
     </form>
 </main>
